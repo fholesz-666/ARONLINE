@@ -111,10 +111,19 @@ export const zSite = z.object({
         heightEstimate: z.number().nullable().optional(),
         heightManual: z.number().nonnegative().nullable().optional(),
         include: z.boolean().default(true),
+        /** Vedení, které budovu propojuje s posuzovaným objektem (sousední objekt NDJ na konci vedení). */
+        lineId: z.string().max(40).nullable().optional(),
       }),
     )
     .max(200)
     .default([]),
+  /** Převýšení objektu nad okolním terénem (podklad pro úvahu o CD = 2 „na vrcholu kopce“). */
+  terrain: z
+    .object({ prominence: z.number().nullable(), radiusM: z.number().positive(), higherSamples: z.number().int().min(0), samples: z.number().int().min(0) })
+    .nullable()
+    .default(null),
+  /** Trasy vedení zakreslené v mapě (id vedení → body trasy od objektu). Slouží k odměření délky LL. */
+  lineRoutes: z.record(z.string().max(40), z.array(zLonLat).max(60)).default({}),
   dataNotes: z.array(str(500)).max(50).default([]),
 });
 export type Site = z.infer<typeof zSite>;

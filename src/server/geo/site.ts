@@ -3,6 +3,7 @@
  * Každá hodnota nese zdroj a kvalitu; nic se nedomýšlí – chybějící údaj zůstane null.
  */
 import {
+  centroid,
   exteriorSamples,
   interiorSamples,
   localFrame,
@@ -50,8 +51,40 @@ export interface SiteLookup {
   building: SiteBuilding | null;
   candidates: { id: string; distance: number; area: number }[];
   neighbours: SiteNeighbour[];
+  /** Převýšení terénu u objektu nad okolím (orientační, z DMR 5G). */
+  terrain: SiteTerrain | null;
   notes: string[];
   retrievedAt: string;
+}
+
+export interface SiteTerrain {
+  /** Terén u objektu − medián terénu v okruhu radiusM (m); null = nezjištěno. */
+  prominence: number | null;
+  radiusM: number;
+  /** Kolik vzorků v okruhu leží výš než terén u objektu. */
+  higherSamples: number;
+  samples: number;
+}
+
+const TERRAIN_RADIUS_M = 250;
+const TERRAIN_SAMPLES = 8;
+
+/** Porovná terén u objektu s terénem v okruhu 250 m (8 bodů) – podklad pro úvahu o CD = 2. */
+async function terrainRelief(ringXY: XY[], frame: ReturnType<typeof localFrame>, terrainAtBuilding: number | null): Promise<SiteTerrain | null> {
+  if (terrainAtBuilding == null) return null;
+  const c = centroid(ringXY);
+  const pts = Array.from({ length: TERRAIN_SAMPLES }, (_, i) => {
+    const a = (2 * Math.PI * i) / TERRAIN_SAMPLES;
+    return frame.toLonLat([c[0] + TERRAIN_RADIUS_M * Math.sin(a), c[1] + TERRAIN_RADIUS_M * Math.cos(a)]);
+  });
+  const vals = (await pool(pts, 4, ([lon, lat]) => elevationAt("dmr", lon, lat))).filter((v): v is number => v != null);
+  const med = median(vals);
+  return {
+    prominence: med != null ? Math.round((terrainAtBuilding - med) * 10) / 10 : null,
+    radiusM: TERRAIN_RADIUS_M,
+    higherSamples: vals.filter((v) => v > terrainAtBuilding).length,
+    samples: vals.length,
+  };
 }
 
 const SRC_RUIAN = "RÚIAN (ČÚZK), vrstva Stavební objekt";
@@ -129,6 +162,7 @@ export async function lookupSite(lon: number, lat: number, opts: { neighbourRadi
 
   let building: SiteBuilding | null = null;
   let neighbours: SiteNeighbour[] = [];
+  let terrain: SiteTerrain | null = null;
   if (!main) {
     notes.push("V místě nebyla v RÚIAN nalezena budova s obrysem. Zadejte rozměry ručně nebo vyberte budovu v mapě.");
   } else {
@@ -153,6 +187,7 @@ export async function lookupSite(lon: number, lat: number, opts: { neighbourRadi
       surfaceElevation: est.surface,
       source: SRC_RUIAN,
     };
+    terrain = await terrainRelief(main.xy, frame, est.terrain).catch(() => null);
     if (est.height == null) notes.push("Výšku objektu se nepodařilo odhadnout z výškopisu – zadejte ji ručně.");
     else
       notes.push(
@@ -185,6 +220,7 @@ export async function lookupSite(lon: number, lat: number, opts: { neighbourRadi
     building,
     candidates,
     neighbours,
+    terrain,
     notes,
     retrievedAt: new Date().toISOString(),
   };

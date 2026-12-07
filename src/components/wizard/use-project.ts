@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Ed2Input } from "@/core/risk/methodologies/csn-en-62305-2-ed2/schema";
-import type { FieldMeta, ProjectData } from "@/domain/project";
+import { zProjectData, type FieldMeta, type ProjectData } from "@/domain/project";
 import { api, ApiError } from "@/lib/api";
 
 export type SaveState = "idle" | "dirty" | "saving" | "saved" | "error" | "conflict";
@@ -40,8 +40,11 @@ export function useProject(id: string) {
     try {
       const r = await api<{ project: LoadedProject }>(`/api/projects/${id}`);
       versionRef.current = r.project.version;
-      setProject(r.project);
-      setData(r.project.data);
+      // doplnění výchozích hodnot u projektů uložených starší verzí aplikace (nová pole dat)
+      const parsed = zProjectData.safeParse(r.project.data);
+      const loaded = parsed.success ? parsed.data : r.project.data;
+      setProject({ ...r.project, data: loaded });
+      setData(loaded);
       setSaveState("idle");
     } catch (e) {
       setLoadError(e instanceof ApiError ? e.message : "Projekt se nepodařilo načíst.");

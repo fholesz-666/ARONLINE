@@ -7,11 +7,12 @@ import type { ProjectData } from "@/domain/project";
 import { api, ApiError } from "@/lib/api";
 import type { SiteLookup } from "@/server/geo/site";
 import { Notice, NumberInput, OriginBadge, SelectInput, Spinner } from "../../ui";
+import { autoCd } from "../network-actions";
 import { calcOf, manual, setProvenance } from "../use-project";
 import { defaultInsideZone } from "@/domain/project";
 import { issueFor, type StepProps } from "../wizard";
 
-const SiteMap = dynamic(() => import("../site-map"), { ssr: false, loading: () => <div className="h-[420px] border border-line bg-line-soft" /> });
+const SiteMap = dynamic(() => import("../site-map"), { ssr: false, loading: () => <div className="h-[320px] border border-line bg-line-soft sm:h-[420px]" /> });
 
 interface Suggestion {
   text: string;
@@ -22,6 +23,7 @@ interface Suggestion {
 /** Promítne zjištěná data o objektu do projektu (s původem hodnot). */
 export function applySite(d: ProjectData, s: SiteLookup) {
   const now = s.retrievedAt;
+  const prevBuildingId = d.site.building?.id ?? null;
   d.site.location = s.location;
   d.site.address = s.address ? { text: s.address } : null;
   d.site.parcel = s.parcel ? { label: s.parcel.label, cadastralArea: s.parcel.cadastralArea ?? undefined } : null;
@@ -39,14 +41,26 @@ export function applySite(d: ProjectData, s: SiteLookup) {
         source: s.building.source,
       }
     : null;
-  d.site.neighbours = s.neighbours.map((n) => ({
-    id: n.id,
-    footprint: n.footprint,
-    distance: n.distance,
-    heightEstimate: n.heightEstimate,
-    heightManual: null,
-    include: true,
-  }));
+  // ruční výšky, vyloučení z posouzení a propojení vedením se u stejných budov zachovají (opakované načtení)
+  const prevNb = new Map(d.site.neighbours.map((n) => [n.id, n]));
+  const sameBuilding = prevBuildingId != null && prevBuildingId === (s.building?.id ?? null);
+  d.site.neighbours = s.neighbours.map((n) => {
+    const prev = sameBuilding ? prevNb.get(n.id) : undefined;
+    return {
+      id: n.id,
+      footprint: n.footprint,
+      distance: n.distance,
+      heightEstimate: n.heightEstimate,
+      heightManual: prev?.heightManual ?? null,
+      include: prev?.include ?? true,
+      lineId: prev?.lineId ?? null,
+    };
+  });
+  if (!sameBuilding) {
+    // jiný posuzovaný objekt – trasy vedení a vazby na sousední budovy z mapy už neplatí
+    d.site.lineRoutes = {};
+  }
+  d.site.terrain = s.terrain ?? null;
   const id = d.identification.building;
   if (s.address) id.address = s.address;
   if (s.parcel) {
@@ -68,6 +82,8 @@ export function applySite(d: ProjectData, s: SiteLookup) {
     auto("calc.structure.W", s.building.width, "RÚIAN (ČÚZK) – šířka obdélníku opsaného obrysu budovy", "measured");
     auto("calc.structure.H", s.building.heightEstimate, "Odhad z výškopisu ČÚZK (DMP 1G − DMR 5G)", "estimated");
   }
+  // součinitel polohy CD z okolních budov (dokud ho projektant nezvolí ručně)
+  autoCd(d);
 }
 
 export function StepObject({ data, update, project, issues }: StepProps) {
@@ -133,6 +149,7 @@ export function StepObject({ data, update, project, issues }: StepProps) {
       c.structure ??= {};
       (c.structure as Record<string, unknown>)[key] = key === "prominentHeight" ? v : (v ?? undefined);
       setProvenance(d, `calc.structure.${key}`, v == null ? null : manual());
+      if (key === "H") autoCd(d);
     });
 
   const changeType = (key: string) =>

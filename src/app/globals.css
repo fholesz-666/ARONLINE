@@ -240,6 +240,21 @@ select.input {
 .leaflet-container {
   font-family: var(--font-sans);
 }
+/* číslo okolní budovy přímo v mapě */
+.leaflet-tooltip.map-num {
+  background: var(--color-ink);
+  color: #fff;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  padding: 0 0.45rem;
+  font-weight: 700;
+  font-size: 0.8125rem;
+  line-height: 1.35rem;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.leaflet-tooltip.map-num::before {
+  display: none;
+}
 
 @layer components {
 /*

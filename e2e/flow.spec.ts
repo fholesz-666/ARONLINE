@@ -71,8 +71,14 @@ test("kompletní průchod analýzou s platbou a exportem", async ({ page }) => {
   await page.getByRole("button", { name: /Pokračovat: Přívodní vedení/ }).click();
 
   // 5. Vedení
-  await page.getByRole("button", { name: /NN přípojka – kabel v zemi/ }).click();
+  await page.getByRole("button", { name: /Elektřina z distribuční sítě/ }).click();
   await expect(page.getByLabel("Zdroj údajů o vedení")).toBeVisible();
+  await expect(page.getByText(/silové · v zemi · délka neznámá/)).toBeVisible();
+  // přepínače místo rozbalovacích seznamů: uložení vedení
+  await page.getByRole("radio", { name: /^Vzduchem/ }).click();
+  await expect(page.getByRole("radio", { name: /^Vzduchem/ })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: /^V zemi/ }).click();
+  await expect(page.getByText(/silové · v zemi/)).toBeVisible();
   await shot(page, "05-vedeni");
   await page.getByRole("button", { name: /Pokračovat: Zóny a ztráty/ }).click();
 

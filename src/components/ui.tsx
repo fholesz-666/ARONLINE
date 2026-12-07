@@ -256,6 +256,70 @@ export function Disclosure({
   );
 }
 
+/**
+ * Přepínač voleb (skupina tlačítek) – přehlednější než rozbalovací seznam, dobře se ovládá prstem.
+ * Přístupnost: role radiogroup / radio.
+ */
+export function Segmented<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  help,
+  error,
+  badge,
+  size = "md",
+}: {
+  label: ReactNode;
+  value: T | null | undefined;
+  onChange: (v: T) => void;
+  options: { value: T; label: ReactNode; title?: string; hint?: ReactNode }[];
+  help?: ReactNode;
+  error?: string | null;
+  badge?: ReactNode;
+  size?: "sm" | "md";
+}) {
+  const id = useId();
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="field-label" id={id}>
+          {label}
+        </p>
+        {badge}
+      </div>
+      <div role="radiogroup" aria-labelledby={id} className="flex flex-wrap gap-1.5">
+        {options.map((o) => {
+          const active = o.value === value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              title={o.title}
+              onClick={() => onChange(o.value)}
+              className={`flex flex-col items-start rounded-sm border text-left leading-tight transition-colors ${size === "sm" ? "min-h-9 px-2.5 py-1.5 text-sm" : "min-h-10 px-3 py-2 text-[0.9375rem]"} ${
+                active ? "border-ink bg-ink text-white" : "border-line bg-sheet text-ink hover:border-ink"
+              }`}
+            >
+              <span className="font-semibold">{o.label}</span>
+              {o.hint != null && <span className={`text-xs ${active ? "text-white/75" : "text-muted"}`}>{o.hint}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {error ? (
+        <p className="mt-1 text-[0.8125rem] font-medium text-bad" role="alert">
+          {error}
+        </p>
+      ) : help ? (
+        <p className="field-help">{help}</p>
+      ) : null}
+    </div>
+  );
+}
+
 /** Řada rychlých voleb (předvoleb) pod vstupním polem; aktivní volba je zvýrazněná. */
 export function QuickPicks<T extends string | number>({
   options,

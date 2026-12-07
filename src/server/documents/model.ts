@@ -136,6 +136,21 @@ const SPD_LPL: Record<T.SpdLplKey, { rank: number; lpl: string; display: string 
  * LPL stavby odpovídá třídě LPS (ČSN EN 62305-3 ed. 2, tab. 1). Bez vnějšího LPS se LPL odvodí
  * z nejpřísnější hladiny navržených SPD. Hladiny SPD se uvádějí zvlášť.
  */
+/** Odpor stínění RS pro tabulku vedení. */
+const RS_TEXT: Record<"rs_5_20" | "rs_1_5" | "rs_le_1", string> = {
+  rs_5_20: "5–20 Ω/km",
+  rs_1_5: "1–5 Ω/km",
+  rs_le_1: "≤ 1 Ω/km",
+};
+
+/** Popisky dílčích údajů vedení v tabulce původu údajů. */
+const PROV_LINE_PARTS: Record<string, string> = {
+  length: "délka úseku LL",
+  environment: "prostředí CE",
+  adjacent: "sousední budova na konci vedení",
+  peb: "SPD na vstupu (PEB)",
+};
+
 export function protectionLevels(input: Ed2Input, failing: boolean): [string, string][] {
   const lps = input.structure.lps;
   const cls = LPS_CLASS[lps];
@@ -296,7 +311,7 @@ export function buildReport(run: RunRecord): ReportModel {
         SHORT_CT[l.lineType],
         SHORT_CE[l.environment],
         l.lengthM == null ? "1 000 (neznámá)" : n(l.lengthM, 4),
-        row(T.TABLE_CLD_CLI, l.shielding) + (l.shieldResistance ? `; RS ${l.shieldResistance.replace("rs_", "").replace("_", "–").replace("le", "≤ ")} Ω/km` : ""),
+        row(T.TABLE_CLD_CLI, l.shielding) + (l.shieldResistance ? `; RS ${RS_TEXT[l.shieldResistance]}` : ""),
         row(T.TABLE_PEB, l.peb),
       ]),
     });
@@ -347,13 +362,25 @@ export function buildReport(run: RunRecord): ReportModel {
   /* 5. Původ údajů ------------------------------------------------- */
   blocks.push({ type: "heading", level: 1, text: "5. Zdroj automaticky převzatých a předvyplněných údajů" });
   const prov = Object.entries(ctx.provenance);
+  const lineNames = new Map(input.lines.map((l) => [l.id, l.name]));
+  const zoneNames = new Map(input.zones.map((z) => [z.id, z.name]));
+  const provLabel = (k: string) => {
+    const lm = k.match(/^calc\.lines\.([^.]+)(?:\.(\w+))?$/);
+    if (lm) {
+      const part = lm[2] ? PROV_LINE_PARTS[lm[2]] : undefined;
+      return `Vedení „${lineNames.get(lm[1]) ?? lm[1]}“${part ? ` – ${part}` : ""}`;
+    }
+    const zm = k.match(/^calc\.zones\.([^.[]+)\.systems$/);
+    if (zm) return `Zóna „${zoneNames.get(zm[1]) ?? zm[1]}“ – vnitřní systémy`;
+    return k.replace(/^calc\./, "");
+  };
   if (prov.length) {
     blocks.push({
       type: "table",
       columns: ["Údaj", "Původ", "Zdroj", "Datum", "Potvrzeno"],
       widths: [24, 12, 40, 12, 12],
       rows: prov.map(([k, m]) => [
-        k.replace(/^calc\./, ""),
+        provLabel(k),
         originLabel(m),
         [m.source, m.quality === "estimated" ? "(odhad)" : "", m.note].filter(Boolean).join(" "),
         m.retrievedAt ? new Date(m.retrievedAt).toLocaleDateString("cs-CZ") : "–",

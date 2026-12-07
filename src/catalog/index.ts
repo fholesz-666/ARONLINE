@@ -407,7 +407,7 @@ export interface LinePreset {
   basis: string;
 }
 
-export const LINE_PRESET_GROUPS = ["Silová přípojka", "Fotovoltaika (FVE)", "Telekomunikace a data"] as const;
+export const LINE_PRESET_GROUPS = ["Silová přípojka", "Fotovoltaika (FVE)", "Telekomunikace a data", "Propojení s jinou budovou"] as const;
 
 export const LINE_PRESETS: LinePreset[] = [
   {
@@ -557,6 +557,38 @@ export const LINE_PRESETS: LinePreset[] = [
       peb: "none",
     },
     basis: "Tab. A.2, B.4.",
+  },
+  {
+    key: "link_power_buried",
+    label: "Silový kabel v zemi do jiné budovy na pozemku (garáž, dílna, sousední dům)",
+    short: "Kabel do budovy",
+    group: "Propojení s jinou budovou",
+    help: "Kabel v zemi z objektu do jiné budovy. Údery do té budovy se započítají jako sousední objekt na konci vedení (NDJ). Délka = vzdálenost budov.",
+    values: {
+      service: "power",
+      installation: "buried",
+      lineType: "lv_tlc",
+      shielding: "buried_unshielded",
+      shieldResistance: null,
+      peb: "none",
+    },
+    basis: "Tab. A.2 (v zemi), A.3 (NN), B.4 (nestíněné vedení v zemi); sousední objekt rov. (A.5).",
+  },
+  {
+    key: "link_tlc_buried",
+    label: "Datový / slaboproudý kabel v zemi do jiné budovy (kamera, EZS, síť LAN)",
+    short: "Datový kabel do budovy",
+    group: "Propojení s jinou budovou",
+    help: "Metalický datový nebo slaboproudý kabel do jiné budovy. Údery do té budovy se započítají jako sousední objekt na konci vedení (NDJ).",
+    values: {
+      service: "tlc",
+      installation: "buried",
+      lineType: "lv_tlc",
+      shielding: "buried_unshielded",
+      shieldResistance: null,
+      peb: "none",
+    },
+    basis: "Tab. A.2 (v zemi), A.3, B.4 (nestíněné vedení v zemi); sousední objekt rov. (A.5).",
   },
 ];
 

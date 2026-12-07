@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { zEd2Input } from "@/core/risk/methodologies/csn-en-62305-2-ed2/schema";
 import { Notice, Spinner } from "../ui";
 import { StepIdentification } from "./steps/identification";
@@ -74,6 +74,12 @@ export function ProjectWizard({ id }: { id: string }) {
     return m;
   }, [issues]);
   const unconfirmed = data ? Object.values(data.provenance).filter((m) => !m.confirmed).length : 0;
+  // na mobilu je seznam kroků vodorovný – aktivní krok posunout do zorného pole
+  const loaded = !!data;
+  useEffect(() => {
+    if (!loaded || window.matchMedia("(min-width: 1024px)").matches) return;
+    document.querySelector<HTMLElement>('nav[aria-label="Kroky analýzy"] [aria-current="step"]')?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [slug, loaded]);
 
   if (p.loadError) return <div className="mx-auto max-w-3xl px-4 py-10"><Notice tone="error">{p.loadError}</Notice></div>;
   if (!data || !project) return <div className="mx-auto max-w-3xl px-4 py-10"><Spinner label="Načítám projekt…" /></div>;
@@ -107,8 +113,9 @@ export function ProjectWizard({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[14rem_1fr]">
-        <nav aria-label="Kroky analýzy" className="lg:sticky lg:top-4 lg:self-start">
+      {/* minmax(0,…): vodorovný seznam kroků na mobilu nesmí roztáhnout stránku do šířky */}
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
+        <nav aria-label="Kroky analýzy" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
           <ol className="flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
             {STEPS.map((s, i) => {
               const n = issuesByStep.get(s.slug) ?? 0;
@@ -143,7 +150,7 @@ export function ProjectWizard({ id }: { id: string }) {
           </ol>
         </nav>
 
-        <section aria-labelledby="step-title">
+        <section aria-labelledby="step-title" className="min-w-0">
           <h2 id="step-title" className="text-xl">
             {STEPS[idx].title}
           </h2>
@@ -158,7 +165,8 @@ export function ProjectWizard({ id }: { id: string }) {
             {slug === "kontrola" && <StepReview {...stepProps} />}
             {slug === "vysledky" && <StepResults {...stepProps} saveNow={p.saveNow} onUnlocked={() => p.reload()} />}
           </div>
-          <div className="mt-8 flex justify-between border-t border-line pt-4">
+          {/* na mobilu zůstává navigace mezi kroky stále po ruce u spodního okraje */}
+          <div className="sticky bottom-0 z-10 -mx-4 mt-8 flex justify-between gap-2 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur-sm lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pt-4 lg:pb-0 lg:backdrop-blur-none">
             {idx > 0 ? (
               <button className="btn btn-secondary" onClick={() => go(STEPS[idx - 1].slug)}>
                 Zpět
@@ -167,8 +175,8 @@ export function ProjectWizard({ id }: { id: string }) {
               <span />
             )}
             {idx < STEPS.length - 1 && (
-              <button className="btn btn-primary" onClick={() => go(STEPS[idx + 1].slug)}>
-                Pokračovat: {STEPS[idx + 1].title}
+              <button className="btn btn-primary min-w-0 truncate" onClick={() => go(STEPS[idx + 1].slug)}>
+                <span className="truncate">Pokračovat: {STEPS[idx + 1].title}</span>
               </button>
             )}
           </div>

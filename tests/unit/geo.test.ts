@@ -136,6 +136,10 @@ describe("zjištění objektu z ČÚZK (simulované odpovědi ve tvaru skutečn�
       expect(s.neighbours).toHaveLength(1);
       expect(s.neighbours[0].distance).toBeGreaterThan(60);
       expect(s.notes.some((n) => n.includes("orientační odhad"))).toBe(true);
+      // rovinatý terén (simulovaný DMR vrací všude stejnou výšku) → žádné převýšení
+      expect(s.terrain?.prominence).toBe(0);
+      expect(s.terrain?.samples).toBe(8);
+      expect(s.terrain?.higherSamples).toBe(0);
     } finally {
       setGeoFetchForTests(null, true);
     }

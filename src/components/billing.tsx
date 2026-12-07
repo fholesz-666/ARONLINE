@@ -52,7 +52,7 @@ export async function startPayment(
   window.location.href = r.redirect;
 }
 
-/** Parametry opakované platby + souhlas (požadavek GoPay – odděleně od obchodních podmínek). */
+/** Parametry opakované platby + souhlas (pravidla karetních asociací pro opakované platby – odděleně od obchodních podmínek). */
 export function RecurrenceConsentBox({
   product,
   contactEmail,

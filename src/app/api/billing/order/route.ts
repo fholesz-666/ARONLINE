@@ -15,13 +15,13 @@ export const POST = handler(async (req: Request) => {
     z.object({
       productCode: z.string().max(40),
       projectId: z.string().max(60).nullable().optional(),
-      /** CARD = platební brána GoPay, BANK = bankovní převod */
+      /** CARD = platební brána Comgate, BANK = bankovní převod */
       method: z.enum(["CARD", "BANK"]).default("CARD"),
       /** Jen pro hosta – e-mail pro doklad o platbě. */
       email: zEmail.optional(),
       /** Povinné u nákupu ke konkrétnímu projektu – prohlášení o odpovědnosti zpracovatele. */
       acceptLiability: z.boolean().optional(),
-      /** Povinné u předplatného – souhlas se založením opakované platby a uložením karty u GoPay. */
+      /** Povinné u předplatného – souhlas se založením opakované platby a uložením karty u Comgate. */
       recurrenceConsent: z.boolean().optional(),
     }),
   );

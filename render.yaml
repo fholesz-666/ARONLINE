@@ -26,14 +26,14 @@ services:
         sync: false # https://aronline.cz (po připojení domény)
       - key: PAYMENTS_MODE
         value: sandbox # po ověření přepnout na production
-      - key: GOPAY_GOID
-        sync: false
-      - key: GOPAY_CLIENT_ID
-        sync: false
-      - key: GOPAY_CLIENT_SECRET
-        sync: false
-      - key: GOPAY_RECURRENCE_ENABLED
-        value: "true"
+      - key: COMGATE_MERCHANT
+        sync: false # Comgate → Propojení obchodu → Merchant ID
+      - key: COMGATE_SECRET
+        sync: false # Comgate → Propojení obchodu → Secret
+      - key: COMGATE_RECURRING_ENABLED
+        value: "false" # po aktivaci opakovaných plateb u Comgate přepnout na true
+      - key: CRON_SECRET
+        generateValue: true # stejnou hodnotu uložte do GitHub secrets (CRON_SECRET), viz docs/comgate.md
       - key: REQUIRE_VERIFIED_CORE
         value: "true"
       - key: PREVIEW_DETAIL

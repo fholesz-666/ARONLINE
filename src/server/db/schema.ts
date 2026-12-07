@@ -330,7 +330,8 @@ export const orders = pgTable(
   (t) => [index("orders_ws_idx").on(t.workspaceId, t.createdAt), index("orders_status_idx").on(t.status, t.createdAt)],
 );
 
-export const paymentProvider = pgEnum("payment_provider", ["GOPAY", "MOCK", "BANK"]);
+/** GOPAY zůstává kvůli historickým záznamům; nové platby kartou jdou přes COMGATE. */
+export const paymentProvider = pgEnum("payment_provider", ["GOPAY", "MOCK", "BANK", "COMGATE"]);
 
 export const payments = pgTable(
   "payments",
@@ -409,6 +410,10 @@ export const subscriptions = pgTable(
     currentPeriodEnd: ts("current_period_end"),
     cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
     canceledAt: ts("canceled_at"),
+    /** Obnova (opakovaná platba strhávaná aplikací): konec období, ke kterému se vztahují pokusy. */
+    renewalPeriodEnd: ts("renewal_period_end"),
+    renewalAttempts: integer("renewal_attempts").notNull().default(0),
+    lastRenewalAttemptAt: ts("last_renewal_attempt_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

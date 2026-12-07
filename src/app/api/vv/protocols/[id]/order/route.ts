@@ -13,7 +13,7 @@ import { vvToken, vvViewer } from "@/server/vv-http";
 type Ctx = { params: Promise<{ id: string }> };
 
 /**
- * Objednávka placené verze protokolu (99 Kč) – platba kartou přes GoPay.
+ * Objednávka placené verze protokolu (99 Kč) – platba kartou přes Comgate.
  * Bez přihlášení se na pozadí založí účet hosta (stejně jako u jednorázové analýzy),
  * aby k objednávce a dokladu existoval zákazník.
  */

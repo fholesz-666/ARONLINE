@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Objednávky, platby a doklady</strong> – číslo objednávky, produkt, částka, stav platby, variabilní symbol, fakturační údaje odběratele (jméno, firma,
-          IČO, DIČ, adresa, e-mail – přebírají se z výchozího profilu zpracovatele) a vystavené doklady. Údaje o kartě zpracovává výhradně GoPay. Účel: plnění smlouvy,
+          IČO, DIČ, adresa, e-mail – přebírají se z výchozího profilu zpracovatele) a vystavené doklady. Údaje o kartě zpracovává výhradně platební brána Comgate. Účel: plnění smlouvy,
           účetní a daňové povinnosti.
         </li>
         <li>
@@ -56,7 +56,7 @@ export default function PrivacyPage() {
       <h2>3. Příjemci a zpracovatelé</h2>
       <ul>
         <li>poskytovatel hostingu a databáze (servery v EU – doplnit konkrétního poskytovatele),</li>
-        <li>GoPay s.r.o. – platby,</li>
+        <li>Comgate a.s. (Gočárova třída 1754/48b, Hradec Králové, IČO 27924505) – zpracování plateb kartou a platebních tlačítek,</li>
         <li>poskytovatel odesílání e-mailů (doplnit),</li>
         <li>Český úřad zeměměřický a katastrální – službě se předávají jen souřadnice a hledaný text adresy, nikoliv osobní údaje uživatele.</li>
       </ul>

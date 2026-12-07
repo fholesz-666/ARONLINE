@@ -315,7 +315,7 @@ export function VvProtocolView({ id, price }: { id: string; price: number }) {
             <button type="button" className="vv-btn vv-btn-primary mt-3" disabled={busy !== null} onClick={() => void order()}>
               {busy === "order" ? "Přesměrovávám na platbu…" : `Zaplatit ${price} Kč kartou`}
             </button>
-            <p className="mt-2 text-xs text-muted">Platbu zpracuje GoPay. Doklad o zaplacení přijde e-mailem.</p>
+            <p className="mt-2 text-xs text-muted">Platbu zpracuje platební brána Comgate. Doklad o zaplacení přijde e-mailem.</p>
           </div>
         </div>
       )}

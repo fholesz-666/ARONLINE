@@ -22,16 +22,10 @@
 | Doména, SMTP | jako výše |
 | **Celkem** | **cca 250–550 Kč** + čas na správu serveru |
 
-## Platební brána GoPay
+## Platební brána Comgate
 
-| Položka | Hodnota (ceník gopay.com, ověřeno 20. 10. 2026) |
-|---|---|
-| Transakční poplatek (karty) | 0,95 % + 0 Kč (tarif Start: prvních 12 měsíců zdarma do 50 000 Kč měsíčně, pro nové obchodníky) |
-| Měsíční poplatek | 80 Kč (tarif Start: prvních 12 měsíců zdarma) |
-| Převod výnosů na účet | 10 Kč za převod |
-| Chargeback | 990 Kč |
-
-Příklad: 50 analýz po 149 Kč = 7 450 Kč obratu → poplatky cca 71 Kč + 80 Kč měsíčně (po skončení akce).
+Poplatky (transakční procento, měsíční paušál, převody, chargeback) určuje smlouva s Comgate a.s. – doplňte podle uzavřeného
+tarifu. Přehled poplatků je v Klientském portálu Comgate. GoPay se už nepoužívá.
 
 ## Odhad zátěže
 

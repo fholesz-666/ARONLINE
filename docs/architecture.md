@@ -15,13 +15,13 @@
 │  ├─ geo/         proxy + cache na ČÚZK (RÚIAN, budovy, výškopis)             │
 │  ├─ calc/        volá výpočetní jádro, ukládá CalculationRun (snapshot)      │
 │  ├─ export/      DOCX (docx) + PDF (pdfmake) – jen po ověření nároku          │
-│  └─ payments/    GoPay REST (OAuth2), notifikace → dotaz na stav → kredit     │
+│  └─ payments/    Comgate REST v2.0, notifikace → dotaz na stav → kredit       │
 │                                                                               │
 │  src/core/risk – ČISTÉ výpočetní jádro (bez I/O, bez DB, plně testované)      │
 └───────────────┬───────────────────────────────────────────────────────────────┘
                 │ Drizzle
 ┌───────────────▼───────────────┐    ┌──────────────────────────────────────────┐
-│ PostgreSQL 16                 │    │ Externí: ČÚZK ArcGIS REST, GoPay REST,   │
+│ PostgreSQL 16                 │    │ Externí: ČÚZK ArcGIS REST, Comgate REST, │
 │ uživatelé, workspace, projekty│    │ SMTP (e-maily)                           │
 │ výpočty, objednávky, kredity  │    └──────────────────────────────────────────┘
 └───────────────────────────────┘
@@ -69,7 +69,7 @@ Každý uživatel má osobní **workspace**. Firemní tarif = workspace typu COM
 | Firemní předplatné | totéž + více členů workspace |
 
 - **Odemčení projektu** (`ProjectUnlock`) je jednorázové a trvalé. Spotřebuje 1 kredit, nebo jde z aktivního předplatného. Unikátní klíč `unlock:<projectId>` brání dvojímu odečtu. Po odemčení se **zamkne identifikace objektu** (adresa, souřadnice, parcela). Výpočet lze dál upravovat a exportovat bez dalšího kreditu. Jiný objekt = nový projekt.
-- **Kredit se připisuje jen po stavu PAID ověřeném dotazem na GoPay API** (notifikace nebo návrat z brány jen spouští ověření). Unikátní `idempotencyKey = payment:<goPayId>` v `CreditLedger` a zámek řádku platby brání dvojímu připsání.
+- **Kredit se připisuje jen po stavu PAID ověřeném dotazem na API Comgate** (notifikace nebo návrat z brány jen spouští ověření). Unikátní `idempotencyKey = payment:<goPayId>` v `CreditLedger` a zámek řádku platby brání dvojímu připsání.
 - Export (DOCX/PDF) server povolí jen při existujícím `ProjectUnlock`. Soubory se generují na požádání a neukládají se veřejně.
 - V produkci se platby a export **zablokují, dokud není výpočetní jádro odborně ověřeno** (`REQUIRE_VERIFIED_CORE=true`).
 

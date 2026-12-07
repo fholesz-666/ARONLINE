@@ -22,7 +22,7 @@ Popsány jsou dvě varianty:
    Při importu Blueprintu Render ukáže chyby, pokud se mezitím změnil formát `render.yaml` nebo názvy tarifů. Pak je opravte podle hlášky.
 3. Doplňte proměnné označené `sync: false` (Render se na ně při importu zeptá):
    - `APP_URL` – veřejná adresa, např. `https://aronline.cz`,
-   - `GOPAY_*` – viz [gopay.md](gopay.md),
+   - `COMGATE_*` a `CRON_SECRET` – viz [comgate.md](comgate.md),
    - `SMTP_*`, `MAIL_FROM` – odesílání e-mailů (ověření e-mailu, obnova hesla, pozvánky),
    - `OPERATOR_*` – údaje provozovatele do patičky a právních textů,
    - `ADMIN_EMAILS` – váš e-mail (po registraci získáte roli správce).
@@ -63,14 +63,15 @@ PostgreSQL 16 provozujte na stejném serveru (balíček `postgresql-16`) nebo ja
    - pro holou doménu záznam **A** nebo **ALIAS/ANAME** podle pokynů Renderu.
    Certifikát TLS vystaví Render automaticky.
 3. **VPS:** záznam **A** (a případně **AAAA**) na IP serveru, certifikát vystaví Caddy automaticky.
-4. Po připojení domény nastavte `APP_URL=https://aronline.cz` a znovu nasaďte. Adresa se používá v e-mailech a v adresách pro GoPay (návrat z brány a notifikace).
+4. Po připojení domény nastavte `APP_URL=https://aronline.cz` a znovu nasaďte. Adresa se používá v e-mailech a v adresách pro Comgate (návrat z brány a notifikace) – nastavte je stejně i v Klientském portálu Comgate.
 
 ## 4. Přechod do ostrého provozu – kontrolní seznam
 
 - [ ] Výpočetní jádro odborně ověřeno (`verification.json`, všechny položky `verified`) – do té doby jsou platby blokovány.
 - [ ] Právní texty zkontrolované právníkem, doplněné údaje provozovatele.
-- [ ] GoPay: smlouva, produkční GoID a klíče, aktivované opakované platby, `PAYMENTS_MODE=production`.
+- [ ] Comgate: smlouva, propojení obchodu (Merchant ID, Secret, návratové URL, URL pro předání výsledku, IP adresy Renderu), aktivované opakované platby, `PAYMENTS_MODE=production`.
+- [ ] GitHub secrets `APP_URL` a `CRON_SECRET` (plánovaná úloha plateb – obnova předplatného).
 - [ ] SMTP funkční (ověřovací e-mail dorazí, neskončí ve spamu – SPF/DKIM u domény).
 - [ ] `APP_ENV=production`, `APP_URL` s https, `REQUIRE_VERIFIED_CORE=true`.
 - [ ] Zálohy databáze nastavené a obnova vyzkoušená.
-- [ ] Testovací nákup v produkci (jednorázová analýza) a refundace přes administraci GoPay.
+- [ ] Testovací nákup v produkci (jednorázová analýza) a vrácení platby z administrace aplikace (Objednávky → Vrátit platbu).

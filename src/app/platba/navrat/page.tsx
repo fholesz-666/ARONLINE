@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { Brand } from "@/components/brand";
 import { Notice } from "@/components/ui";
 import { getCurrent } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 import { orders, payments } from "@/server/db/schema";
 import { errorMeta, log } from "@/server/log";
+import { PAYMENT_ID_RE } from "@/server/payments/gateway";
 import { syncPayment } from "@/server/payments/service";
 import { getMembership } from "@/server/services/workspace";
 
@@ -16,15 +17,27 @@ export const dynamic = "force-dynamic";
  * Návrat z platební brány. Samotný návrat NENÍ důkazem platby –
  * stav se ověří dotazem na API brány (syncPayment).
  */
-export default async function PaymentReturnPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
-  const { id } = await searchParams;
+export default async function PaymentReturnPage({ searchParams }: { searchParams: Promise<{ id?: string; refId?: string }> }) {
+  const sp = await searchParams;
+  let id = sp.id;
+  // pojistka: kdyby brána nedosadila ${id}, dohledá se poslední platba objednávky podle čísla (refId)
+  if ((!id || !PAYMENT_ID_RE.test(id)) && sp.refId && /^AR\d{8}-\d{6}$/.test(sp.refId)) {
+    const [p] = await getDb()
+      .select({ pid: payments.providerPaymentId })
+      .from(payments)
+      .innerJoin(orders, eq(payments.orderId, orders.id))
+      .where(eq(orders.number, sp.refId))
+      .orderBy(desc(payments.createdAt))
+      .limit(1);
+    id = p?.pid;
+  }
   const c = await getCurrent();
   if (!c) redirect(`/prihlaseni?next=${encodeURIComponent(`/platba/navrat?id=${id ?? ""}`)}`);
   let state: string | null = null;
   let order: typeof orders.$inferSelect | undefined;
   let error: string | null = null;
 
-  if (!id || !/^\d{1,20}$/.test(id)) {
+  if (!id || !PAYMENT_ID_RE.test(id)) {
     error = "Chybí identifikace platby.";
   } else {
     const db = getDb();

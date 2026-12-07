@@ -5,7 +5,7 @@
 - načíst budovu a okolí z dat ČÚZK (RÚIAN, výškopis),
 - provést výpočet řízení rizika podle **ČSN EN 62305-2 ed. 2** s úplnou stopou výpočtu,
 - vygenerovat dokumentaci s razítkem zpracovatele v **PDF** a editovatelném **DOCX**,
-- zpřístupnit dokumentaci až po **ověřené platbě** (GoPay), kreditu nebo předplatném.
+- zpřístupnit dokumentaci až po **ověřené platbě** (Comgate), kreditu nebo předplatném.
 
 > **Stav výpočetního jádra:** normové tabulky a vzorce byly porovnány s textem ČSN EN 62305-2 ed. 2 včetně Z1 (74 / 74 položek, viz [docs/verification-checklist.md](docs/verification-checklist.md)). Před ostrým provozem doporučujeme nezávislou kontrolu autorizovanou osobou.
 >
@@ -15,13 +15,13 @@
 
 | Dokument | Obsah |
 |---|---|
-| [docs/research.md](docs/research.md) | Průzkum: normy, právní rámec, existující software, data ČR, GoPay |
+| [docs/research.md](docs/research.md) | Průzkum: normy, právní rámec, existující software, data ČR, platební brána |
 | [docs/architecture.md](docs/architecture.md) | Architektura, moduly, datový model, obchodní pravidla plateb |
 | [docs/calculations.md](docs/calculations.md) | Implementované výpočty, zdroje hodnot, stav ověření |
 | [docs/verification-checklist.md](docs/verification-checklist.md) | Kontrolní seznam pro odborné ověření (generovaný) |
 | [docs/data-availability.md](docs/data-availability.md) | Co se načítá automaticky a co musí zadat projektant |
 | [docs/deployment.md](docs/deployment.md) | GitHub, nasazení na Render nebo VPS, doména, přechod do produkce |
-| [docs/gopay.md](docs/gopay.md) | Nastavení platební brány GoPay, testovací a produkční režim |
+| [docs/comgate.md](docs/comgate.md) | Platební brána Comgate: nastavení, testovací a ostrý režim, předplatné, vrácení plateb |
 | [docs/admin.md](docs/admin.md) | Správa služby, doklady, platba převodem, podmínky opakovaných plateb |
 | [docs/external-apis.md](docs/external-apis.md) | Služby ČÚZK, mapové podklady, limity a cache |
 | [docs/backup.md](docs/backup.md) | Zálohování a obnova databáze |
@@ -48,7 +48,7 @@ createdb aronline               # nebo vytvořte databázi jinak
 npm run dev                     # migrace a ceník se aplikují při startu
 ```
 
-Aplikace běží na <http://localhost:3000>. Ve vývoji (`PAYMENTS_MODE=mock`) se místo GoPay otevře **simulovaná platební brána**. E-maily se bez SMTP vypisují do konzole (odkaz pro ověření e-mailu najdete tam). Pro vyzkoušení placeného exportu bez ověřeného jádra nastavte v `.env` `REQUIRE_VERIFIED_CORE=false` (jen vývoj!).
+Aplikace běží na <http://localhost:3000>. Ve vývoji (`PAYMENTS_MODE=mock`) se místo Comgate otevře **simulovaná platební brána**. E-maily se bez SMTP vypisují do konzole (odkaz pro ověření e-mailu najdete tam). Pro vyzkoušení placeného exportu bez ověřeného jádra nastavte v `.env` `REQUIRE_VERIFIED_CORE=false` (jen vývoj!).
 
 ## Skripty
 
@@ -84,7 +84,7 @@ src/
   server/
     db/                      schéma Drizzle, připojení, migrace, seed
     services/                účty, workspace, projekty, kredity, náhled
-    payments/                GoPay klient, simulovaná brána, zpracování plateb
+    payments/                Comgate klient, simulovaná brána, zpracování plateb, obnova předplatného
     geo/                     klient ČÚZK a zjištění objektu
     documents/               model dokumentu, export DOCX a PDF
   app/                       stránky a API (Next.js App Router)

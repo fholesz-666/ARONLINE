@@ -17,7 +17,7 @@ export default async function MockGatewayPage({ searchParams }: { searchParams: 
         <p className="rounded-sm bg-signal-soft px-2 py-1 text-sm font-semibold">Testovací režim – simulovaná platební brána</p>
         <h1 className="text-xl">Platba objednávky {p.orderNumber}</h1>
         <p className="type-wide text-3xl font-bold">{(p.amountHaler / 100).toLocaleString("cs-CZ")} Kč</p>
-        {p.recurrence && <p className="text-sm text-ink-soft">Opakovaná platba (předplatné), měsíční cyklus.</p>}
+        {p.initRecurring && <p className="text-sm text-ink-soft">Založení opakované platby (předplatné) – další platby strhává aplikace.</p>}
         <MockGatewayActions id={p.id} />
       </div>
     </main>

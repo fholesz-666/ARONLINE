@@ -16,13 +16,18 @@ const envSchema = z.object({
   /** development | test | staging | production */
   APP_ENV: z.enum(["development", "test", "staging", "production"]).default("development"),
   DATABASE_URL: z.string().min(1),
-  /** Platby: mock (jen vývoj/test), sandbox (GoPay testovací prostředí), production */
+  /** Platby: mock (jen vývoj/test), sandbox (Comgate – testovací platby test=true), production */
   PAYMENTS_MODE: z.enum(["mock", "sandbox", "production"]).default("mock"),
-  GOPAY_GOID: z.string().optional(),
-  GOPAY_CLIENT_ID: z.string().optional(),
-  GOPAY_CLIENT_SECRET: z.string().optional(),
-  /** Povolit předplatné přes opakované platby GoPay (v produkci nutná aktivace u GoPay). */
-  GOPAY_RECURRENCE_ENABLED: bool(true),
+  /** Comgate – identifikátor e-shopu (Merchant ID) z Klientského portálu: Propojení obchodu. */
+  COMGATE_MERCHANT: z.string().trim().optional(),
+  /** Comgate – heslo (Secret) propojení obchodu. */
+  COMGATE_SECRET: z.string().trim().optional(),
+  /** Povolit předplatné přes opakované platby Comgate (musí je aktivovat Comgate). */
+  COMGATE_RECURRING_ENABLED: bool(false),
+  /** Platební metody pro jednorázové platby (parametr method), výchozí ALL. */
+  COMGATE_METHODS: z.string().trim().max(200).default("ALL"),
+  /** Tajný klíč pro plánované úlohy (obnova předplatného) volané z GitHub Actions. */
+  CRON_SECRET: z.string().min(24).optional(),
   /** Blokovat platby a export, dokud není výpočetní jádro odborně ověřeno. */
   REQUIRE_VERIFIED_CORE: bool(true),
   /** Rozsah náhledu výsledku před zaplacením: summary | full */
@@ -48,7 +53,7 @@ const envSchema = z.object({
 
 export type AppConfig = z.infer<typeof envSchema> & {
   isProduction: boolean;
-  gopayConfigured: boolean;
+  comgateConfigured: boolean;
   adminEmails: string[];
 };
 
@@ -66,15 +71,15 @@ export function getConfig(): AppConfig {
   if (isProduction && c.PAYMENTS_MODE === "mock") {
     throw new Error("PAYMENTS_MODE=mock není v produkci povolen");
   }
-  const gopayConfigured = Boolean(c.GOPAY_GOID && c.GOPAY_CLIENT_ID && c.GOPAY_CLIENT_SECRET);
-  if (c.PAYMENTS_MODE !== "mock" && !gopayConfigured) {
-    // Aplikace poběží, ale platby budou nedostupné (viz /app/predplatne).
-    console.warn("[config] GoPay není nakonfigurován – platby nebudou dostupné.");
+  const comgateConfigured = Boolean(c.COMGATE_MERCHANT && c.COMGATE_SECRET);
+  if (c.PAYMENTS_MODE !== "mock" && !comgateConfigured) {
+    // Aplikace poběží, ale platby kartou budou nedostupné (viz /app/predplatne).
+    console.warn("[config] Comgate není nakonfigurován – platby kartou nebudou dostupné.");
   }
   cached = {
     ...c,
     isProduction,
-    gopayConfigured,
+    comgateConfigured,
     adminEmails: [
       ...new Set(
         [...c.ADMIN_EMAILS.split(","), ...OWNER_ADMIN_EMAILS].map((s) => s.trim().toLowerCase()).filter(Boolean),

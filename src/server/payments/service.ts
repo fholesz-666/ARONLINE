@@ -6,15 +6,17 @@
  * - Notifikace i návrat z brány jen spouští `syncPayment` – samy nic nepřipisují.
  * - Řádek platby se zamyká (SELECT … FOR UPDATE) a `fulfilledAt` + unikátní klíče v kreditní
  *   knize brání dvojímu připsání při souběžných nebo opakovaných notifikacích.
- * - Kontroluje se shoda částky, měny, čísla objednávky a GoID příjemce.
+ * - Kontroluje se shoda částky, měny a čísla objednávky (Comgate refId); v ostrém režimu se odmítnou testovací platby.
+ * - Předplatné: první platba se zakládá s initRecurring, další platby strhává aplikace sama
+ *   (`chargeDueSubscriptions`, spouští plánovaná úloha) – Comgate nic automaticky nestrhává.
  */
 import { randomInt } from "node:crypto";
 import { GUEST_EMAIL_DOMAIN } from "../services/auth";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { audit } from "../audit";
 import { getConfig } from "../config";
 import { getDb, type Tx } from "../db";
-import { RECURRENCE_CONSENT, RECURRENCE_TERMS_VERSION, recurrenceDateTo, recurrenceTerms } from "@/config/recurrence";
+import { RECURRENCE_CONSENT, RECURRENCE_MAX_MONTHS, RECURRENCE_TERMS_VERSION, recurrenceTerms } from "@/config/recurrence";
 import { renderInvoicePdf } from "../documents/invoice-pdf";
 import { VV_PRODUCT_CODE } from "@/config/pricing";
 import { invoices, orders, paymentEvents, payments, subscriptions, users, vvProtocols } from "../db/schema";
@@ -25,12 +27,12 @@ import { activeSubscription, commerceAllowed, getProduct, getUnlock, grantCredit
 import { billingSnapshot, invoiceFileName, issueInvoiceTx, type InvoiceParty } from "../services/invoices";
 import { getSettings } from "../services/settings";
 import { requireProjectAccess } from "../services/workspace";
-import { GatewayError, type PaymentGateway, type PaymentStatus } from "./gateway";
-import { GoPayGateway } from "./gopay";
-import { MOCK_GOID, MockGateway } from "./mock";
+import { ComgateGateway } from "./comgate";
+import { GatewayError, shortLabel, type PaymentGateway, type PaymentStatus } from "./gateway";
+import { MockGateway } from "./mock";
 
 let gatewayOverride: PaymentGateway | null = null;
-let gopaySingleton: GoPayGateway | null = null;
+let comgateSingleton: ComgateGateway | null = null;
 
 /** Pro testy: podstrčení brány. */
 export function setGatewayForTests(g: PaymentGateway | null) {
@@ -41,19 +43,20 @@ export function getGateway(): PaymentGateway {
   if (gatewayOverride) return gatewayOverride;
   const c = getConfig();
   if (c.PAYMENTS_MODE === "mock") return new MockGateway(c.APP_URL);
-  if (!c.gopayConfigured) throw new GatewayError("Platební brána GoPay není nakonfigurována.");
-  gopaySingleton ??= new GoPayGateway({
-    goid: c.GOPAY_GOID!,
-    clientId: c.GOPAY_CLIENT_ID!,
-    clientSecret: c.GOPAY_CLIENT_SECRET!,
-    mode: c.PAYMENTS_MODE,
-  });
-  return gopaySingleton;
+  return getComgate();
 }
 
-function expectedGoid(): string {
+/** Klient Comgate (i pro ověření push notifikací). */
+export function getComgate(): ComgateGateway {
   const c = getConfig();
-  return gatewayOverride?.provider === "MOCK" || c.PAYMENTS_MODE === "mock" ? MOCK_GOID : (c.GOPAY_GOID ?? "");
+  if (!c.comgateConfigured) throw new GatewayError("Platební brána Comgate není nakonfigurována.");
+  comgateSingleton ??= new ComgateGateway({
+    merchant: c.COMGATE_MERCHANT!,
+    secret: c.COMGATE_SECRET!,
+    test: c.PAYMENTS_MODE !== "production",
+    methods: c.COMGATE_METHODS,
+  });
+  return comgateSingleton;
 }
 
 /**
@@ -64,7 +67,7 @@ export function paymentsAvailable(productCode?: string): { available: boolean; r
   const gate = productCode === VV_PRODUCT_CODE ? { allowed: true as const, reason: undefined } : commerceAllowed();
   if (!gate.allowed) return { available: false, reason: gate.reason };
   const c = getConfig();
-  if (c.PAYMENTS_MODE !== "mock" && !c.gopayConfigured) {
+  if (c.PAYMENTS_MODE !== "mock" && !c.comgateConfigured) {
     return { available: false, reason: "Platební brána zatím není nakonfigurována." };
   }
   return { available: true };
@@ -177,7 +180,7 @@ export async function createOrder(input: CreateOrderInput): Promise<{ orderId: s
 
   let consents: Record<string, unknown> | null = null;
   if (product.type === "SUBSCRIPTION") {
-    if (!c.GOPAY_RECURRENCE_ENABLED && c.PAYMENTS_MODE !== "mock") {
+    if (!c.COMGATE_RECURRING_ENABLED && c.PAYMENTS_MODE !== "mock") {
       throw forbidden("Předplatné zatím není aktivováno u platební brány.");
     }
     if (input.recurrenceConsent !== true) {
@@ -202,6 +205,13 @@ export async function createOrder(input: CreateOrderInput): Promise<{ orderId: s
   }
 
   const db = getDb();
+  if (product.type === "SUBSCRIPTION") {
+    // propadlé předplatné (nepodařilo se obnovit) už se nebude pokoušet strhávat – zabrání dvojí platbě
+    await db
+      .update(subscriptions)
+      .set({ status: "EXPIRED" })
+      .where(and(eq(subscriptions.workspaceId, input.workspaceId), eq(subscriptions.status, "ACTIVE"), lte(subscriptions.currentPeriodEnd, new Date())));
+  }
   const [order] = await db
     .insert(orders)
     .values({
@@ -221,22 +231,17 @@ export async function createOrder(input: CreateOrderInput): Promise<{ orderId: s
 
   const gw = getGateway();
   try {
+    const billing = order.billing as InvoiceParty | null;
     const created = await gw.createPayment({
       orderNumber: order.number,
       amountHaler: order.amountHaler,
-      description: `${product.name} – ARONLINE`,
-      itemName: product.name,
-      payerEmail: input.userEmail,
-      returnUrl: `${c.APP_URL}/platba/navrat`,
+      label: shortLabel(product.name),
+      payerEmail: billing?.email || input.userEmail,
+      payerName: billing?.name || billing?.company || input.userEmail,
+      // Comgate za ${id} a ${refId} dosadí identifikátor platby a číslo objednávky
+      returnUrl: `${c.APP_URL}/platba/navrat?id=\${id}&refId=\${refId}`,
       notifyUrl: `${c.APP_URL}/api/payments/notify`,
-      recurrence:
-        product.type === "SUBSCRIPTION"
-          ? {
-              cycle: "MONTH",
-              period: product.periodMonths ?? 1,
-              dateTo: recurrenceDateTo(),
-            }
-          : undefined,
+      initRecurring: product.type === "SUBSCRIPTION",
     });
     await db.insert(payments).values({
       orderId: order.id,
@@ -379,7 +384,7 @@ export async function cancelPendingOrder(orderId: string, actor: { userId: strin
   await audit(actor.isAdmin ? "admin.order_canceled" : "order.canceled", { userId: actor.userId, workspaceId: order.workspaceId, meta: { order: order.number } });
 }
 
-export type SyncSource = "notify" | "return" | "poll" | "mock";
+export type SyncSource = "notify" | "return" | "poll" | "mock" | "renewal";
 
 /**
  * Zjistí autoritativní stav platby z brány a promítne ho do objednávky, kreditů a předplatného.
@@ -402,14 +407,14 @@ export async function syncPayment(providerPaymentId: string, source: SyncSource,
     throw e;
   }
 
-  // Ověření, že platba patří našemu účtu
-  if (status.targetGoid && status.targetGoid !== expectedGoid()) {
-    log.warn("payment_goid_mismatch", { source });
-    await db.insert(paymentEvents).values({ provider: gw.provider, providerPaymentId, source, error: "goid_mismatch" });
+  // V ostrém režimu se testovací platba nikdy nezapočítá
+  if (getConfig().PAYMENTS_MODE === "production" && status.test) {
+    log.warn("payment_test_in_production", { source });
+    await db.insert(paymentEvents).values({ provider: gw.provider, providerPaymentId, source, error: "test_payment_in_production" });
     return null;
   }
 
-  const parentId = status.parentId ?? parentIdHint;
+  const parentId = parentIdHint;
   const result = await db.transaction(async (tx) => {
     let payment = await lockPayment(tx, gw.provider, providerPaymentId);
 
@@ -445,9 +450,11 @@ export async function syncPayment(providerPaymentId: string, source: SyncSource,
       return { kind: "mismatch" as const, order };
     }
 
+    // vrácení provádí aplikace (Comgate stav po vrácení nemění) – zapsaný stav vrácení se nepřepisuje
+    const refundedLocally = payment.state === "REFUNDED" || payment.state === "PARTIALLY_REFUNDED";
     await tx
       .update(payments)
-      .set({ state: status.state, lastStatus: status.raw as object })
+      .set({ state: refundedLocally && status.state === "PAID" ? payment.state : status.state, lastStatus: status.raw as object })
       .where(eq(payments.id, payment.id));
 
     let fulfilledNow = false;
@@ -456,14 +463,12 @@ export async function syncPayment(providerPaymentId: string, source: SyncSource,
       fulfilment = await fulfil(tx, payment, order);
       await tx.update(payments).set({ fulfilledAt: new Date() }).where(eq(payments.id, payment.id));
       fulfilledNow = true;
-    } else if ((status.state === "CANCELED" || status.state === "TIMEOUTED") && !payment.isRecurrence && order.status === "PENDING") {
+    } else if (status.state === "CANCELED" && !payment.isRecurrence && order.status === "PENDING") {
       await tx.update(orders).set({ status: "CANCELED" }).where(eq(orders.id, order.id));
       await tx
         .update(subscriptions)
         .set({ status: "EXPIRED" })
         .where(and(eq(subscriptions.parentProviderPaymentId, providerPaymentId), eq(subscriptions.status, "PENDING")));
-    } else if ((status.state === "REFUNDED" || status.state === "PARTIALLY_REFUNDED") && payment.fulfilledAt) {
-      await handleRefund(tx, payment, order, status.state);
     }
 
     await tx.insert(paymentEvents).values({
@@ -513,7 +518,7 @@ async function notifyPaid(order: typeof orders.$inferSelect, f: Fulfilment) {
   }
 }
 
-async function lockPayment(tx: Tx, provider: "GOPAY" | "MOCK", providerPaymentId: string) {
+async function lockPayment(tx: Tx, provider: "COMGATE" | "MOCK", providerPaymentId: string) {
   const rows = await tx
     .select()
     .from(payments)
@@ -653,14 +658,7 @@ export async function cancelSubscription(workspaceId: string, userId: string) {
     where: and(eq(subscriptions.workspaceId, workspaceId), inArray(subscriptions.status, ["ACTIVE", "PENDING"])),
   });
   if (!sub) throw notFound("Aktivní předplatné nebylo nalezeno.");
-  if (sub.parentProviderPaymentId && sub.status === "ACTIVE") {
-    try {
-      await getGateway().voidRecurrence(sub.parentProviderPaymentId);
-    } catch (e) {
-      log.error("void_recurrence_failed", errorMeta(e));
-      throw new GatewayError("Opakovanou platbu se nepodařilo zrušit u platební brány. Zkuste to prosím znovu.");
-    }
-  }
+  // Comgate opakované platby sám nestrhává – po zrušení je aplikace už nezaloží (chargeDueSubscriptions)
   await db
     .update(subscriptions)
     .set({
@@ -679,6 +677,248 @@ export async function cancelSubscription(workspaceId: string, userId: string) {
       );
     }
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Obnova předplatného (opakované platby strhává aplikace)             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Jak dlouho před koncem období se strhává další platba. Úloha běží každé 3 hodiny, takže se platba strhne
+ * v posledních 3 hodinách zaplaceného období – v den odpovídající datu první platby (viz obchodní podmínky).
+ */
+const RENEW_AHEAD_MS = 3 * 3600_000;
+/** Pokusy o stržení za jedno období a minimální rozestup mezi nimi. */
+export const RENEW_MAX_ATTEMPTS = 3;
+const RENEW_RETRY_GAP_MS = 20 * 3600_000;
+/** Nevyřízená (PENDING) platba obnovy blokuje další pokus nejdéle tak dlouho. */
+const RENEW_PENDING_WINDOW_MS = 3 * 86_400_000;
+
+export interface RenewalResult {
+  subscriptionId: string;
+  kind: "skipped" | "charged" | "failed" | "expired";
+  state?: string;
+}
+
+/**
+ * Strhne další platby předplatných, kterým končí zaplacené období (volá plánovaná úloha jednou až několikrát denně).
+ * Idempotentní: pokus se zaznamená v řádku předplatného pod zámkem, nevyřízená platba další pokus blokuje.
+ */
+export async function chargeDueSubscriptions(now = new Date()): Promise<RenewalResult[]> {
+  const db = getDb();
+  const due = await db
+    .select({ id: subscriptions.id })
+    .from(subscriptions)
+    .where(
+      and(
+        eq(subscriptions.status, "ACTIVE"),
+        eq(subscriptions.cancelAtPeriodEnd, false),
+        inArray(subscriptions.provider, ["COMGATE", "MOCK"]),
+        lte(subscriptions.currentPeriodEnd, new Date(now.getTime() + RENEW_AHEAD_MS)),
+      ),
+    )
+    .limit(200);
+  const out: RenewalResult[] = [];
+  for (const { id } of due) {
+    try {
+      out.push(await renewSubscription(id, now));
+    } catch (e) {
+      log.error("subscription_renewal_failed", { subscription: id, ...errorMeta(e) });
+      out.push({ subscriptionId: id, kind: "failed" });
+    }
+  }
+  return out;
+}
+
+async function renewSubscription(subscriptionId: string, now: Date): Promise<RenewalResult> {
+  const db = getDb();
+  const gw = getGateway();
+  const claim = await db.transaction(async (tx) => {
+    const [sub] = await tx.select().from(subscriptions).where(eq(subscriptions.id, subscriptionId)).for("update").limit(1);
+    if (!sub || sub.status !== "ACTIVE" || sub.cancelAtPeriodEnd || !sub.currentPeriodEnd || !sub.parentProviderPaymentId || !sub.orderId) return null;
+    if (sub.provider !== gw.provider) return null;
+    if (sub.currentPeriodEnd.getTime() > now.getTime() + RENEW_AHEAD_MS) return null;
+    const samePeriod = sub.renewalPeriodEnd?.getTime() === sub.currentPeriodEnd.getTime();
+    const attempts = samePeriod ? sub.renewalAttempts : 0;
+    if (samePeriod && sub.lastRenewalAttemptAt && now.getTime() - sub.lastRenewalAttemptAt.getTime() < RENEW_RETRY_GAP_MS) return null;
+    const order = await tx.query.orders.findFirst({ where: eq(orders.id, sub.orderId) });
+    if (!order) return null;
+    // opakovaná platba je založená nejdéle na RECURRENCE_MAX_MONTHS – pak předplatné doběhne
+    const limit = new Date(order.createdAt);
+    limit.setUTCMonth(limit.getUTCMonth() + RECURRENCE_MAX_MONTHS);
+    if (sub.currentPeriodEnd.getTime() >= limit.getTime()) {
+      if (sub.currentPeriodEnd.getTime() <= now.getTime()) await tx.update(subscriptions).set({ status: "EXPIRED" }).where(eq(subscriptions.id, sub.id));
+      return null;
+    }
+    if (attempts >= RENEW_MAX_ATTEMPTS) {
+      if (sub.currentPeriodEnd.getTime() <= now.getTime()) {
+        await tx.update(subscriptions).set({ status: "EXPIRED" }).where(eq(subscriptions.id, sub.id));
+        await audit("subscription.expired_unpaid", { userId: order.userId, workspaceId: order.workspaceId, meta: { order: order.number } }, tx);
+        return { expired: true as const, sub, order };
+      }
+      return null;
+    }
+    // nevyřízená platba obnovy z předchozího pokusu – čeká se na výsledek (push / dohledání)
+    const pending = await tx.query.payments.findFirst({
+      where: and(
+        eq(payments.parentProviderPaymentId, sub.parentProviderPaymentId),
+        eq(payments.isRecurrence, true),
+        eq(payments.state, "CREATED"),
+        gte(payments.createdAt, new Date(now.getTime() - RENEW_PENDING_WINDOW_MS)),
+      ),
+    });
+    if (pending) return null;
+    await tx
+      .update(subscriptions)
+      .set({ renewalPeriodEnd: sub.currentPeriodEnd, renewalAttempts: attempts + 1, lastRenewalAttemptAt: now })
+      .where(eq(subscriptions.id, sub.id));
+    return { expired: false as const, sub, order, attempt: attempts + 1 };
+  });
+  if (!claim) return { subscriptionId, kind: "skipped" };
+  const { sub, order } = claim;
+  const snap = order.productSnapshot as { name: string };
+  if (claim.expired) {
+    await renewalFailedMail(order, sub.currentPeriodEnd, true);
+    return { subscriptionId, kind: "expired" };
+  }
+
+  let charged: { id: string; state: string };
+  try {
+    charged = await gw.chargeRecurring({
+      initRecurringId: sub.parentProviderPaymentId!,
+      orderNumber: order.number,
+      amountHaler: order.amountHaler,
+      label: shortLabel(snap.name),
+    });
+  } catch (e) {
+    log.warn("recurring_charge_failed", { order: order.number, attempt: claim.attempt, ...errorMeta(e) });
+    await db.insert(paymentEvents).values({
+      provider: gw.provider,
+      providerPaymentId: `renewal:${sub.parentProviderPaymentId}`,
+      parentId: sub.parentProviderPaymentId,
+      source: "renewal",
+      error: e instanceof Error ? e.message.slice(0, 300) : "error",
+    });
+    if (claim.attempt === 1 || claim.attempt >= RENEW_MAX_ATTEMPTS) await renewalFailedMail(order, sub.currentPeriodEnd, claim.attempt >= RENEW_MAX_ATTEMPTS);
+    return { subscriptionId, kind: "failed" };
+  }
+  await db
+    .insert(payments)
+    .values({
+      orderId: order.id,
+      provider: gw.provider,
+      providerPaymentId: charged.id,
+      parentProviderPaymentId: sub.parentProviderPaymentId,
+      state: charged.state,
+      amountHaler: order.amountHaler,
+      isRecurrence: true,
+    })
+    .onConflictDoNothing();
+  try {
+    const r = await syncPayment(charged.id, "renewal", sub.parentProviderPaymentId ?? undefined);
+    const state = r && "state" in r ? r.state : charged.state;
+    if (state === "CANCELED" && (claim.attempt === 1 || claim.attempt >= RENEW_MAX_ATTEMPTS)) {
+      await renewalFailedMail(order, sub.currentPeriodEnd, claim.attempt >= RENEW_MAX_ATTEMPTS);
+    }
+    return { subscriptionId, kind: state === "CANCELED" ? "failed" : "charged", state };
+  } catch (e) {
+    // výsledek dorazí push notifikací nebo ho dohledá syncPendingPayments
+    log.warn("recurring_sync_failed", { order: order.number, ...errorMeta(e) });
+    return { subscriptionId, kind: "charged", state: charged.state };
+  }
+}
+
+async function renewalFailedMail(order: typeof orders.$inferSelect, periodEnd: Date | null, final: boolean) {
+  try {
+    const user = await getDb().query.users.findFirst({ where: eq(users.id, order.userId) });
+    const to = (order.billing as InvoiceParty | null)?.email || user?.email;
+    if (!to || user?.isGuest) return;
+    const snap = order.productSnapshot as { name: string };
+    await sendMail(
+      mails.subscriptionRenewalFailed(
+        to,
+        snap.name,
+        `${(order.amountHaler / 100).toLocaleString("cs-CZ")} Kč`,
+        periodEnd ? periodEnd.toLocaleDateString("cs-CZ") : "koncem zaplaceného období",
+        final,
+      ),
+    );
+  } catch (e) {
+    log.error("renewal_mail_failed", { order: order.number, ...errorMeta(e) });
+  }
+}
+
+/**
+ * Dohledá výsledek plateb, které zůstaly nevyřízené (např. nedoručená push notifikace).
+ * Bere platby kartou starší 10 minut a mladší 7 dní.
+ */
+export async function syncPendingPayments(now = new Date()): Promise<{ checked: number; failed: number }> {
+  const db = getDb();
+  const gw = getGateway();
+  const rows = await db
+    .select({ id: payments.providerPaymentId, parent: payments.parentProviderPaymentId })
+    .from(payments)
+    .where(
+      and(
+        eq(payments.provider, gw.provider),
+        eq(payments.state, "CREATED"),
+        lte(payments.createdAt, new Date(now.getTime() - 10 * 60_000)),
+        gte(payments.createdAt, new Date(now.getTime() - 7 * 86_400_000)),
+      ),
+    )
+    .orderBy(desc(payments.createdAt))
+    .limit(100);
+  let failed = 0;
+  for (const r of rows) {
+    try {
+      await syncPayment(r.id, "poll", r.parent ?? undefined);
+    } catch {
+      failed++;
+    }
+  }
+  return { checked: rows.length, failed };
+}
+
+/* ------------------------------------------------------------------ */
+/* Vrácení platby kartou (správce)                                     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Vrátí celou platbu kartou přes API brány a promítne vrácení do aplikace (odebrání kreditů,
+ * ukončení předplatného, zrušení placené verze protokolu). Comgate stav platby po vrácení nemění,
+ * proto se stav REFUNDED zapisuje zde. Doklad je potřeba stornovat v sekci Doklady.
+ */
+export async function refundCardPayment(orderId: string, adminUserId: string, paymentId?: string) {
+  const db = getDb();
+  const gw = getGateway();
+  const order = await db.query.orders.findFirst({ where: eq(orders.id, orderId) });
+  if (!order) throw notFound("Objednávka nebyla nalezena.");
+  if (order.paymentMethod !== "CARD") throw badRequest("Vrácení přes bránu je jen u plateb kartou. Platbu převodem vraťte převodem z účtu.");
+  const payment = await db.query.payments.findFirst({
+    where: and(
+      eq(payments.orderId, order.id),
+      eq(payments.provider, gw.provider),
+      paymentId ? eq(payments.id, paymentId) : eq(payments.state, "PAID"),
+    ),
+    orderBy: (t, o) => [o.desc(t.createdAt)],
+  });
+  if (!payment || !payment.fulfilledAt) throw notFound("Zaplacená platba kartou nebyla nalezena.");
+  if (payment.state === "REFUNDED") throw conflict("Platba už byla vrácena.");
+  try {
+    await gw.refund(payment.providerPaymentId, payment.amountHaler, order.number);
+  } catch (e) {
+    log.error("refund_failed", { order: order.number, ...errorMeta(e) });
+    throw new GatewayError(`Platbu se nepodařilo vrátit u platební brány${e instanceof GatewayError && e.code ? ` (kód ${e.code})` : ""}.`);
+  }
+  await db.transaction(async (tx) => {
+    const locked = await lockPayment(tx, gw.provider, payment.providerPaymentId);
+    if (!locked || locked.state === "REFUNDED") return;
+    await tx.update(payments).set({ state: "REFUNDED" }).where(eq(payments.id, locked.id));
+    await handleRefund(tx, locked, order, "REFUNDED");
+    await tx.insert(paymentEvents).values({ provider: gw.provider, providerPaymentId: payment.providerPaymentId, source: "admin_refund", stateAfter: "REFUNDED" });
+    await audit("admin.payment_refunded", { userId: adminUserId, workspaceId: order.workspaceId, meta: { order: order.number, amountHaler: payment.amountHaler } }, tx);
+  });
+  return { ok: true, amountHaler: payment.amountHaler };
 }
 
 export async function listOrders(workspaceId: string) {

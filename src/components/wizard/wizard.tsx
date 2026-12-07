@@ -113,8 +113,9 @@ export function ProjectWizard({ id }: { id: string }) {
         </div>
       )}
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[14rem_1fr]">
-        <nav aria-label="Kroky analýzy" className="lg:sticky lg:top-4 lg:self-start">
+      {/* minmax(0,…): vodorovný seznam kroků na mobilu nesmí roztáhnout stránku do šířky */}
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
+        <nav aria-label="Kroky analýzy" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
           <ol className="flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
             {STEPS.map((s, i) => {
               const n = issuesByStep.get(s.slug) ?? 0;
@@ -149,7 +150,7 @@ export function ProjectWizard({ id }: { id: string }) {
           </ol>
         </nav>
 
-        <section aria-labelledby="step-title">
+        <section aria-labelledby="step-title" className="min-w-0">
           <h2 id="step-title" className="text-xl">
             {STEPS[idx].title}
           </h2>

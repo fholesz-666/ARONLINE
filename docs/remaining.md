@@ -17,12 +17,12 @@ Seznam je seřazený podle důležitosti. Bez bodů A1–A3 nelze aplikaci komer
 
 | # | Úkol | Stav |
 |---|---|---|
-| B1 | **GoPay**: smlouva, sandbox klíče, test, produkční klíče, **aktivace opakovaných plateb** | Integrace hotová a otestovaná proti simulované bráně a simulovaným odpovědím API. **Proti skutečnému GoPay sandboxu netestováno** (chybí přístupové údaje) |
+| B1 | **Comgate**: smlouva, propojení obchodu (Merchant ID, Secret, URL, IP adresy Renderu), test, ostrý režim, **aktivace opakovaných plateb**, GitHub secrets pro plánovanou úlohu | Integrace hotová a otestovaná proti simulované bráně a simulovaným odpovědím API Comgate (docs/comgate.md) |
 | B2 | **Hosting**: Render | Nasazeno na https://aronline.onrender.com, nasazení po CI přes deploy hook |
 | B3 | **GitHub** | Hotovo: kód je v repozitáři `fholesz-666/ARONLINE`, CI (lint, typy, testy, build, E2E) prochází. Workflow Deploy běží po úspěšném CI, ale bez tajemství `RENDER_DEPLOY_HOOK_URL` nic nenasazuje |
 | B4 | **SMTP** pro e-maily z `info@aronline.cz` (ověření e-mailu, obnova hesla, platební údaje, doklady v příloze) + SPF/DKIM | Nenastaveno – schránka u hostingu domény nebo transakční služba (např. Brevo). EmailJS nevhodný (odesílá z prohlížeče) |
 | B5 | **Doména** `aronline.cz` → Render (Custom Domain), pak `APP_URL=https://aronline.cz` | Výchozí kanonická adresa v kódu už je aronline.cz |
-| B8 | **Loga platebních karet** z GoPay bannerů do patičky | Zatím textové označení VISA / Mastercard / 3-D Secure / GoPay |
+| B8 | **Loga Visa a Mastercard** (povinná) a Comgate z balíčku Comgate do `public/platby/` | Patička je použije automaticky, do té doby textové štítky |
 | B9 | **Účet správce** – registrace `fholesz@gmail.com` na webu a potvrzení e-mailu (vyžaduje SMTP) | Role ADMIN se přidělí automaticky po ověření |
 | B6 | Deploy hook Renderu jako tajemství `RENDER_DEPLOY_HOOK_URL` v GitHubu | Nenastaveno |
 | B7 | **Docker obraz** sestavit a otestovat (jen u varianty VPS) | Nesestaveno – vývojové prostředí nemělo přístup k Docker Hubu |
@@ -35,7 +35,7 @@ Seznam je seřazený podle důležitosti. Bez bodů A1–A3 nelze aplikaci komer
 | C2 | Rozsah náhledu před zaplacením | Souhrn: rizika, verdikt a dominantní složky (`PREVIEW_DETAIL=summary`) |
 | C3 | Co je „jedna analýza“ | Jeden objekt. Po odemčení se zamyká adresa, poloha a parcela |
 | C4 | Platnost kreditů z balíčku | Bez omezení |
-| C5 | **Účetní doklady** | GoPay faktury nevystavuje. Je nutné napojit fakturaci (např. Fakturoid / iDoklad) nebo vystavovat doklady ručně. **Neimplementováno** |
+| C5 | **Účetní doklady** | Platební brána faktury nevystavuje. Je nutné napojit fakturaci (např. Fakturoid / iDoklad) nebo vystavovat doklady ručně. **Neimplementováno** |
 | C6 | Ceny | 149 Kč / 1 490 Kč / 499 Kč měsíčně / 1 990 Kč měsíčně (lze měnit v sekci Správa) |
 
 ## D. Odborná data, která aplikace nemá

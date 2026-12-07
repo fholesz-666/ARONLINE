@@ -12,7 +12,7 @@ export default async function AdminPage() {
   const s = await getSettings();
   const missing = [
     !s.operator.address && "adresa sídla provozovatele (povinný údaj na dokladech a v obchodních podmínkách)",
-    !s.operator.phone && "telefon (GoPay vyžaduje telefon v kontaktech)",
+    !s.operator.phone && "telefon (Comgate vyžaduje kontaktní telefon na webu)",
     !s.bank.accountValid && "platné číslo účtu pro platby převodem",
     !cfg.SMTP_HOST && "SMTP – bez něj se neodesílají e-maily (registrace, doklady)",
   ].filter(Boolean) as string[];
@@ -35,10 +35,12 @@ export default async function AdminPage() {
           <li>Prostředí: {cfg.APP_ENV} · adresa webu: {cfg.APP_URL}</li>
           <li>
             Platba kartou: {cfg.PAYMENTS_MODE}
-            {cfg.PAYMENTS_MODE !== "mock" && !cfg.gopayConfigured ? " – chybí přístupové údaje GoPay (platba kartou je vypnutá)" : ""}
+            {cfg.PAYMENTS_MODE === "sandbox" ? " (Comgate – testovací platby)" : cfg.PAYMENTS_MODE === "production" ? " (Comgate – ostré platby)" : ""}
+            {cfg.PAYMENTS_MODE !== "mock" && !cfg.comgateConfigured ? " – chybí COMGATE_MERCHANT / COMGATE_SECRET (platba kartou je vypnutá)" : ""}
           </li>
           <li>Platba převodem: {s.bank.enabled && s.bank.accountValid ? `zapnutá, účet ${s.bank.account}` : "vypnutá"}</li>
-          <li>Opakované platby (předplatné): {cfg.GOPAY_RECURRENCE_ENABLED ? "povoleny" : "vypnuty"}</li>
+          <li>Opakované platby (předplatné): {cfg.COMGATE_RECURRING_ENABLED || cfg.PAYMENTS_MODE === "mock" ? "povoleny" : "vypnuty"}</li>
+          <li>Plánovaná úloha plateb (obnova předplatného): {cfg.CRON_SECRET ? "nastavena (CRON_SECRET)" : "chybí CRON_SECRET – předplatné se nebude obnovovat"}</li>
           <li>
             Ověření výpočetního jádra: {v.verified} / {v.total}
             {cfg.REQUIRE_VERIFIED_CORE && !v.fullyVerified ? " – placené exporty jsou blokovány" : ""}

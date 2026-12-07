@@ -132,12 +132,21 @@ export const mails = {
   subscriptionCreated: (to: string, productName: string, terms: { label: string; value: string }[]): Mail => ({
     to,
     subject: `Opakovaná platba založena – ${productName}`,
-    text: `Dobrý den,\n\npotvrzujeme, že byla založena opakovaná platba pro předplatné „${productName}“ s těmito parametry:\n\n${terms.map((t) => `${t.label}: ${t.value}`).join("\n")}\n\nS údaji o platební kartě nakládá GoPay s.r.o. podle standardu PCI DSS Level 1.\nPodmínky opakovaných plateb: ${site()}/pravni/obchodni-podminky#opakovane-platby${footer()}`,
+    text: `Dobrý den,\n\npotvrzujeme, že byla založena opakovaná platba pro předplatné „${productName}“ s těmito parametry:\n\n${terms.map((t) => `${t.label}: ${t.value}`).join("\n")}\n\nS údaji o platební kartě nakládá Comgate a.s. podle standardu PCI DSS. Provozovatel ARONLINE k nim nemá přístup.\nPodmínky opakovaných plateb: ${site()}/pravni/obchodni-podminky#opakovane-platby${footer()}`,
   }),
   vvProtocolCreated: (to: string, objectName: string, link: string): Mail => ({
     to,
     subject: `Protokol o určení vnějších vlivů – ${objectName}`,
     text: `Dobrý den,\n\nprotokol o určení vnějších vlivů pro objekt „${objectName}“ je připravený.\nZde si ho můžete kdykoli znovu stáhnout nebo upravit (odkaz nikomu nepřeposílejte):\n${link}\n\nPotřebujete k objektu i analýzu rizika ochrany před bleskem podle ČSN EN 62305-2? Spočítáte ji na ${site()}.\nProjekci FVE a hromosvodů zajistí https://fvsol.cz.${footer()}`,
+  }),
+  subscriptionRenewalFailed: (to: string, productName: string, amount: string, until: string, final: boolean): Mail => ({
+    to,
+    subject: `Platbu předplatného se nepodařilo strhnout – ${productName}`,
+    text: `Dobrý den,\n\nopakovanou platbu ${amount} za předplatné „${productName}“ se nepodařilo strhnout z uložené karty.${
+      final
+        ? `\nPo opakovaných pokusech předplatné končí ${until}. Pokud chcete pokračovat, objednejte ho prosím znovu v aplikaci v sekci Předplatné a kredity.`
+        : `\nPlatbu zkusíme strhnout znovu během následujících dnů. Zkontrolujte prosím, že je karta platná a má dostatečný limit.`
+    }${footer()}`,
   }),
   subscriptionCanceled: (to: string, productName: string, until: string): Mail => ({
     to,

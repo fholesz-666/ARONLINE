@@ -29,12 +29,12 @@ Nastavení se ukládá do tabulky `site_settings` a má přednost před výchoz�
 2. Dostane e-mail a stránku `/app/objednavky/{id}` s číslem účtu, IBAN, VS a QR Platbou.
 3. Po připsání na účet správce ve Správě → Objednávky klikne „Platba přijata“ → kredit, odemčení, doklad, e-mail.
 
-## Opakované platby GoPay (předplatné)
-Implementováno podle článku GoPay „Jaké informace musím prezentovat pro opakované platby?“ (ověřeno 22. 10. 2026):
+## Opakované platby (předplatné, Comgate)
+Parametry opakované platby se zákazníkovi zobrazují před souhlasem (pravidla karetních asociací pro platby kartou uloženou u obchodníka):
 - parametry (důvod, max. částka, fixní částka, frekvence a datum, doba, kontakt pro změnu, zrušení) jsou zobrazené odděleně od OP před platbou (`RecurrenceConsentBox`) a na stránce Ceník,
-- povinný checkbox souhlasu s opakovanou platbou a uložením karty u GoPay + informace o PCI DSS Level 1,
+- povinný checkbox souhlasu s opakovanou platbou a uložením karty u Comgate + informace o PCI DSS,
 - souhlas se ukládá k objednávce (`orders.consents`: verze, čas, IP, parametry),
 - e-mail „Opakovaná platba založena“ hned po první platbě, e-mail s dokladem po každé obnově, e-mail po zrušení,
 - čl. 3.1 obchodních podmínek (`/pravni/obchodni-podminky#opakovane-platby`).
 
-Před ostrým provozem je nutné požádat GoPay o aktivaci opakovaných plateb a doplnit ve správě sídlo a telefon.
+Před ostrým provozem je nutné požádat Comgate o aktivaci opakovaných plateb, nastavit plánovanou úlohu (`CRON_SECRET`, viz [comgate.md](comgate.md)) a doplnit ve správě sídlo a telefon. Další platby strhává aplikace sama; vrácení plateb kartou se zadává v Objednávkách tlačítkem „Vrátit platbu“.

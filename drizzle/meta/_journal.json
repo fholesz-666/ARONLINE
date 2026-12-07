@@ -36,6 +36,13 @@
       "when": 1794840000000,
       "tag": "0004_vv_ucty",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796650000000,
+      "tag": "0005_comgate",
+      "breakpoints": true
     }
   ]
 }

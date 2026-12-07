@@ -11,7 +11,7 @@ Poznámka: GitHub od 19. 10. 2026 převádí `ubuntu-latest` na Ubuntu 26. Na n�
  ↓ src/core/risk/__tests__/reference.test.ts  (přeskočeno – čeká na referenční příklady z normy)
  ✓ src/core/util/util.test.ts                 (4 testy)   SHA-256, formátování čísel
  ✓ tests/unit/geo.test.ts                     (10 testů)  geometrie budov, návrh CD, zjištění objektu z ČÚZK
- ✓ tests/unit/gopay.test.ts                   (5 testů)   klient GoPay REST API
+ ✓ tests/unit/comgate.test.ts                 (9 testů)   klient Comgate REST API v2.0
  ✓ tests/integration/auth.test.ts             (8 testů)   registrace, přihlášení, relace, ověření e-mailu, obnova hesla
  ✓ tests/integration/billing.test.ts          (21 testů)  oddělení dat, autosave, kredity, platby, předplatné, refundace
  ✓ tests/integration/export.test.ts           (1 test)    nárok na export, PDF a DOCX, cizí uživatel
@@ -45,7 +45,7 @@ Průchod: úvodní stránka → registrace → profil zpracovatele → nová ana
 
 ## Co testováno nebylo
 
-- Skutečný sandbox GoPay (chybí přístupové údaje) – testováno proti simulovaným odpovědím ve tvaru dokumentace GoPay.
+- Skutečné testovací platby Comgate (chybí údaje propojení) – testováno proti simulovaným odpovědím ve tvaru dokumentace Comgate.
 - Služby ČÚZK z běžící aplikace – vývojové prostředí nemá síťový přístup k ČÚZK. Odpovědi služeb byly ověřeny dotazy z prohlížeče a zpracování je otestované na skutečných datech (obrysy budov v Jablonci nad Nisou).
 - Načítání mapových dlaždic v prohlížeči (ze stejného důvodu).
 - Docker obraz a nasazení na Render.

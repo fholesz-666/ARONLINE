@@ -27,7 +27,7 @@ Po uložení dostane autor odkaz `/vnejsi-vlivy/protokol/<id>#t=<token>` (také 
 | PDF | jemný vodoznak, patička s logem FVSOL a odkazy na ARONLINE a FVSOL, zamčené proti úpravám (tisk povolen) | bez vodoznaku, patičky a zámku, s logem |
 | DOCX | – | ano |
 
-- Platba jen kartou (GoPay). Bez přihlášení se na pozadí založí účet hosta – stejně jako u jednorázové analýzy.
+- Platba jen kartou (Comgate). Bez přihlášení se na pozadí založí účet hosta – stejně jako u jednorázové analýzy.
 - Platba produktu VV **nezávisí** na `REQUIRE_VERIFIED_CORE` (ověření jádra analýzy rizika).
 - Po ověřené platbě `fulfil()` nastaví `vv_protocols.premium_at`; vrácení platby ho zruší.
 - Cenu lze měnit v administraci (Ceník). Produkt se nezobrazuje v ceníku analýz (`isAnalysisProduct`).
@@ -41,7 +41,7 @@ Po uložení dostane autor odkaz `/vnejsi-vlivy/protokol/<id>#t=<token>` (také 
 | GET | `/api/vv/protocols/:id/pdf` | PDF |
 | GET | `/api/vv/protocols/:id/docx` | DOCX (jen Profi, jinak 402) |
 | GET / POST / DELETE | `/api/vv/protocols/:id/logo` | logo PNG/JPEG do 300 kB |
-| POST | `/api/vv/protocols/:id/order` | objednávka Profi verze → přesměrování na GoPay |
+| POST | `/api/vv/protocols/:id/order` | objednávka Profi verze → přesměrování na Comgate |
 
 Migrace: `drizzle/0003_vnejsi_vlivy.sql` (tabulka `vv_protocols`, sloupec `orders.vv_protocol_id`).
 

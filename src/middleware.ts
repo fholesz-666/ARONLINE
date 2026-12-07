@@ -6,8 +6,8 @@ import { canonicalUrl, isAllowedOrigin } from "./lib/origin";
 
 const MUTATING = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-/** Endpointy volané třetí stranou (platební brána) – bez kontroly Origin. */
-const ORIGIN_EXEMPT = ["/api/payments/notify"];
+/** Endpointy volané třetí stranou (platební brána, plánovaná úloha) – bez kontroly Origin, mají vlastní ověření. */
+const ORIGIN_EXEMPT = ["/api/payments/notify", "/api/cron/payments"];
 
 /** Host, na který prohlížeč skutečně poslal požadavek (za proxy Renderu). */
 function requestHost(req: NextRequest): string | null {
@@ -50,7 +50,7 @@ export function middleware(req: NextRequest) {
     "connect-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
-    "form-action 'self' https://gate.gopay.cz https://gw.sandbox.gopay.com",
+    "form-action 'self' https://payments.comgate.cz",
     "object-src 'none'",
   ].join("; ");
   res.headers.set("Content-Security-Policy", csp);

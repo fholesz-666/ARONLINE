@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import Link from "next/link";
 import { getCurrent } from "@/server/auth/session";
 import { getSettings } from "@/server/services/settings";
@@ -146,17 +148,38 @@ export async function SiteFooter() {
   );
 }
 
-/** Přijímané platební metody (náležitost prodejního místa podle GoPay). */
+/**
+ * Přijímané platební metody v patičce – Comgate vyžaduje loga karetních asociací Visa a Mastercard
+ * a doporučuje logo Comgate s odkazem na www.comgate.eu („Loga a informace na webu“).
+ * Oficiální loga z balíčku Comgate patří do public/platby/ (visa.svg, mastercard.svg, comgate.svg) – viz docs/comgate.md.
+ */
+const LOGOS = ["visa", "mastercard", "comgate"] as const;
+let logoCache: Record<(typeof LOGOS)[number], string | null> | null = null;
+/** Najde oficiální logo v public/platby (svg nebo png); dokud tam není, zobrazí se textový štítek. */
+function logos() {
+  if (logoCache) return logoCache;
+  const dir = path.join(process.cwd(), "public", "platby");
+  const find = (n: string) => ["svg", "png"].map((e) => `${n}.${e}`).find((f) => existsSync(path.join(dir, f)));
+  logoCache = Object.fromEntries(LOGOS.map((n) => [n, find(n) ? `/platby/${find(n)}` : null])) as Record<(typeof LOGOS)[number], string | null>;
+  return logoCache;
+}
+
 export function PaymentMethods() {
-  const badge = "rounded-sm border border-line bg-paper px-1.5 py-0.5 text-[0.6875rem] font-semibold tracking-wide text-ink";
+  const badge = "inline-flex h-7 items-center rounded-sm border border-line bg-white px-1.5 text-[0.6875rem] font-semibold tracking-wide text-ink";
+  const l = logos();
+  const logo = (src: string | null, alt: string, h = "h-4") =>
+    // eslint-disable-next-line @next/next/no-img-element
+    src ? <img src={src} alt={alt} className={`${h} w-auto`} /> : alt;
   return (
     <div className="mt-4">
-      <p className="text-xs text-muted">Platby kartou zabezpečuje GoPay</p>
-      <div className="mt-1 flex flex-wrap gap-1" aria-label="Přijímané platební metody">
-        <span className={badge}>VISA</span>
-        <span className={badge}>Mastercard</span>
-        <span className={badge}>3-D Secure</span>
-        <span className={badge}>GoPay</span>
+      <p className="text-xs text-muted">Online platby zajišťuje platební brána Comgate</p>
+      <div className="mt-1 flex flex-wrap items-center gap-1" aria-label="Přijímané platební metody">
+        <span className={badge}>{logo(l.visa, "VISA")}</span>
+        <span className={badge}>{logo(l.mastercard, "Mastercard", "h-5")}</span>
+        <a href="https://www.comgate.eu" target="_blank" rel="noopener" className={`${badge} no-underline`}>
+          {logo(l.comgate, "Comgate")}
+        </a>
+        <span className={badge}>Apple Pay · Google Pay</span>
         <span className={badge}>převod / QR platba</span>
       </div>
     </div>

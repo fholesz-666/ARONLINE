@@ -216,8 +216,7 @@ describe("kredity, odemykání a platby (mock brána)", () => {
   });
 
   it("neznámé ID platby v notifikaci nic neudělá", async () => {
-    const id = m.mock.MockGateway.createRecurrence !== undefined ? "123" : "123";
-    await expect(m.payments.syncPayment(id, "notify")).rejects.toThrow();
+    await expect(m.payments.syncPayment("ZZZZ-ZZZZ-ZZZZ", "notify")).rejects.toThrow();
   });
 
   it("neověřený e-mail nemůže platit", async () => {
@@ -264,15 +263,65 @@ describe("předplatné", () => {
     ).rejects.toMatchObject({ status: 409 });
   });
 
-  it("automatická obnova prodlouží období (i při opakované notifikaci jen jednou)", async () => {
-    const before = (await m.billing.activeSubscription(carol.workspaceId))!.subscription.currentPeriodEnd!;
-    const childId = m.mock.MockGateway.createRecurrence(parentPid, "PAID");
-    await m.payments.syncPayment(childId, "notify", parentPid);
-    await m.payments.syncPayment(childId, "notify", parentPid);
+  async function periodEndsIn(ms: number) {
+    await db
+      .update(m.schema.subscriptions)
+      .set({ currentPeriodEnd: new Date(Date.now() + ms) })
+      .where(eq(m.schema.subscriptions.workspaceId, carol.workspaceId));
+    return (await m.billing.activeSubscription(carol.workspaceId))!.subscription.currentPeriodEnd!;
+  }
+
+  it("obnovu strhává aplikace až v posledních hodinách období", async () => {
+    await periodEndsIn(5 * 86400_000);
+    const r = await m.payments.chargeDueSubscriptions();
+    expect(r.filter((x) => x.kind === "charged")).toHaveLength(0);
+  });
+
+  it("automatická obnova prodlouží období (opakovaná úloha i notifikace jen jednou)", async () => {
+    const before = await periodEndsIn(3600_000);
+    const r1 = await m.payments.chargeDueSubscriptions();
+    expect(r1.filter((x) => x.kind === "charged")).toHaveLength(1);
+    // druhé spuštění úlohy už nic nestrhne (období se posunulo)
+    const r2 = await m.payments.chargeDueSubscriptions();
+    expect(r2.filter((x) => x.kind === "charged")).toHaveLength(0);
+    // opakovaná notifikace k obnovovací platbě nic znovu nepřipíše
+    const child = await db.query.payments.findFirst({
+      where: (p, { and, eq: e }) => and(e(p.parentProviderPaymentId, parentPid), e(p.isRecurrence, true)),
+    });
+    await m.payments.syncPayment(child!.providerPaymentId, "notify");
     const after = (await m.billing.activeSubscription(carol.workspaceId))!.subscription.currentPeriodEnd!;
     const days = (after.getTime() - before.getTime()) / 86400000;
     expect(days).toBeGreaterThanOrEqual(28);
     expect(days).toBeLessThanOrEqual(31);
+  });
+
+  it("nepodařené stržení: nejvýš 3 pokusy, pak předplatné po konci období propadne", async () => {
+    m.mock.MockGateway.setNextRecurring("ERROR");
+    try {
+      await periodEndsIn(3600_000);
+      const sub = (await m.billing.activeSubscription(carol.workspaceId))!.subscription;
+      const r1 = await m.payments.chargeDueSubscriptions();
+      expect(r1.find((x) => x.subscriptionId === sub.id)?.kind).toBe("failed");
+      // hned další spuštění nic nezkouší (rozestup mezi pokusy)
+      expect((await m.payments.chargeDueSubscriptions()).find((x) => x.subscriptionId === sub.id)?.kind).toBe("skipped");
+      // další dva pokusy o den později
+      for (let i = 1; i <= 2; i++) {
+        const r = await m.payments.chargeDueSubscriptions(new Date(Date.now() + i * 21 * 3600_000));
+        expect(r.find((x) => x.subscriptionId === sub.id)?.kind).toBe("failed");
+      }
+      // po vyčerpání pokusů a konci období propadne
+      const r4 = await m.payments.chargeDueSubscriptions(new Date(Date.now() + 3 * 86400_000));
+      expect(r4.find((x) => x.subscriptionId === sub.id)?.kind).toBe("expired");
+      const after = await db.query.subscriptions.findFirst({ where: eq(m.schema.subscriptions.id, sub.id) });
+      expect(after?.status).toBe("EXPIRED");
+      // pro další testy obnovit
+      await db
+        .update(m.schema.subscriptions)
+        .set({ status: "ACTIVE", renewalAttempts: 0, renewalPeriodEnd: null, lastRenewalAttemptAt: null, currentPeriodEnd: new Date(Date.now() + 20 * 86400_000) })
+        .where(eq(m.schema.subscriptions.id, sub.id));
+    } finally {
+      m.mock.MockGateway.setNextRecurring(null);
+    }
   });
 
   it("limit odemčení za období – pak je potřeba kredit", async () => {
@@ -286,9 +335,11 @@ describe("předplatné", () => {
 
   it("zrušení: zastaví opakování, předplatné platí do konce období", async () => {
     await m.payments.cancelSubscription(carol.workspaceId, carol.id);
-    expect(m.mock.MockGateway.get(parentPid)?.recurrenceState).toBe("STOPPED");
     const sub = await m.billing.activeSubscription(carol.workspaceId);
     expect(sub?.subscription.status).toBe("CANCELED");
+    // zrušené předplatné už aplikace nestrhává
+    await periodEndsIn(3600_000);
+    expect((await m.payments.chargeDueSubscriptions()).filter((x) => x.kind === "charged")).toHaveLength(0);
     // po konci období už neplatí
     await db
       .update(m.schema.subscriptions)
@@ -299,14 +350,20 @@ describe("předplatné", () => {
 });
 
 describe("vrácení platby", () => {
-  it("refundace balíčku odebere kredity", async () => {
+  it("vrácení platby kartou (správce) odebere kredity; další notifikace stav nepřepíše", async () => {
     const dave = await makeUser("dave@example.cz", "Dave");
-    const { pid } = await pay(dave, "PACK20");
+    const { pid, orderId } = await pay(dave, "PACK20");
     expect(await m.billing.creditBalance(dave.workspaceId)).toBe(20);
-    m.mock.MockGateway.setState(pid, "REFUNDED");
-    await m.payments.syncPayment(pid, "notify");
+    await m.payments.refundCardPayment(orderId, dave.id);
+    expect(m.mock.MockGateway.get(pid)?.refundedHaler).toBeGreaterThan(0);
+    // brána po vrácení dál hlásí PAID – nic se znovu nepřipíše
     await m.payments.syncPayment(pid, "notify");
     expect(await m.billing.creditBalance(dave.workspaceId)).toBe(0);
+    const order = await db.query.orders.findFirst({ where: eq(m.schema.orders.id, orderId) });
+    expect(order?.status).toBe("REFUNDED");
+    const p = await db.query.payments.findFirst({ where: eq(m.schema.payments.providerPaymentId, pid) });
+    expect(p?.state).toBe("REFUNDED");
+    await expect(m.payments.refundCardPayment(orderId, dave.id)).rejects.toMatchObject({ status: 404 });
   });
 });
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LIABILITY_CONFIRMATION } from "@/config/liability";
 import { FvsolPromo } from "@/components/fvsol";
 import { LegalDraftNotice, Operator } from "@/components/legal";
-import { PCI_NOTE, RECURRENCE_MAX_MONTHS } from "@/config/recurrence";
+import { COMGATE_NOTE, PCI_NOTE, RECURRENCE_MAX_MONTHS } from "@/config/recurrence";
 import { getSettings } from "@/server/services/settings";
 
 export const metadata: Metadata = { title: "Obchodní podmínky" };
@@ -55,14 +55,14 @@ export default async function TermsPage() {
           se poskytuje elektronicky, žádné náklady na dodání se neúčtují.
         </li>
         <li>
-          Platit lze <strong>platební kartou online</strong> prostřednictvím platební brány GoPay s.r.o.
+          Platit lze <strong>platební kartou online</strong> (případně Apple Pay, Google Pay nebo platebním tlačítkem banky) prostřednictvím platební brány Comgate
           {bank.enabled ? (
             <>
               {" "}
               nebo <strong>bankovním převodem</strong> na účet provozovatele {bank.account} s variabilním symbolem uvedeným v objednávce (jen jednorázová analýza a balíček)
             </>
           ) : null}
-          . Provozovatel nemá přístup k údajům o platebních kartách.
+          . Provozovatel nemá přístup k údajům o platebních kartách. {COMGATE_NOTE}
         </li>
         <li>
           Jednorázová analýza a balíček analýz se hradí předem. Kredity se připíší po potvrzení platby platební bránou, u převodu po připsání platby na účet
@@ -79,11 +79,11 @@ export default async function TermsPage() {
       <h3 id="opakovane-platby">3.1 Předplatné a opakované platby</h3>
       <ol>
         <li>
-          Předplatné se hradí výhradně platební kartou formou <strong>automatické opakované platby</strong> prostřednictvím GoPay s.r.o. Důvodem opakované platby je
+          Předplatné se hradí výhradně platební kartou formou <strong>automatické opakované platby</strong> (platba kartou uloženou u platební brány Comgate a.s.). Důvodem opakované platby je
           úhrada předplatného zvoleného tarifu.
         </li>
         <li>
-          První platba se provede při objednávce. Další platby se strhávají automaticky <strong>jednou měsíčně</strong>, vždy v den odpovídající datu první platby
+          První platba se provede při objednávce. Další platby strhává provozovatel z uložené karty automaticky <strong>jednou měsíčně</strong>, vždy v den odpovídající datu první platby
           (frekvence i datum jsou fixní), a to <strong>v pevné výši ceny tarifu platné v okamžiku objednávky</strong>; tato částka je zároveň nejvyšší částkou jedné
           opakované platby.
         </li>
@@ -92,7 +92,7 @@ export default async function TermsPage() {
         </li>
         <li>
           Před založením opakované platby se zákazníkovi na samostatném místě objednávky zobrazí její parametry. Opakovaná platba se založí jen po výslovném
-          souhlasu zákazníka (zaškrtnutím) s jejími parametry a s uložením údajů o platební kartě u GoPay. {PCI_NOTE} Souhlas včetně zobrazených parametrů, data
+          souhlasu zákazníka (zaškrtnutím) s jejími parametry a s uložením údajů o platební kartě u Comgate a.s. {PCI_NOTE} Souhlas včetně zobrazených parametrů, data
           a času provozovatel uchovává po dobu trvání předplatného a nejméně 12 měsíců po jeho skončení.
         </li>
         <li>

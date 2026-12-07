@@ -157,7 +157,7 @@ describe("platba převodem a doklady", () => {
   });
 });
 
-describe("opakované platby – souhlas (GoPay)", () => {
+describe("opakované platby – souhlas (Comgate)", () => {
   it("předplatné bez souhlasu nelze objednat; souhlas a parametry se uloží", async () => {
     const u = await makeUser("gabriela@example.cz", "Gabriela");
     await expect(m.payments.createOrder({ ...base(u), productCode: "SUB_PRO" })).rejects.toMatchObject({ status: 400 });
@@ -170,14 +170,18 @@ describe("opakované platby – souhlas (GoPay)", () => {
       expect.arrayContaining(["Důvod opakované platby", "Částka", "Frekvence a datum stržení", "Doba trvání", "Změna nastavení", "Zrušení"]),
     );
     const pid = new URL(gwUrl).searchParams.get("id")!;
-    expect(m.mock.MockGateway.get(pid)?.recurrence?.cycle).toBe("MONTH");
+    expect(m.mock.MockGateway.get(pid)?.initRecurring).toBe(true);
     m.mock.MockGateway.setState(pid, "PAID");
     await m.payments.syncPayment(pid, "notify");
     expect(m.mail.testOutbox.some((x) => x.subject.startsWith("Opakovaná platba založena"))).toBe(true);
 
-    // obnova předplatného → další doklad s obdobím
-    const childId = m.mock.MockGateway.createRecurrence(pid);
-    await m.payments.syncPayment(childId, "notify", pid);
+    // obnova předplatného (strhává aplikace před koncem období) → další doklad s obdobím
+    await db
+      .update(m.schema.subscriptions)
+      .set({ currentPeriodEnd: new Date(Date.now() + 3600_000) })
+      .where(eq(m.schema.subscriptions.workspaceId, u.workspaceId));
+    const renewed = await m.payments.chargeDueSubscriptions();
+    expect(renewed.filter((r) => r.kind === "charged")).toHaveLength(1);
     const invs = await m.invoices.listInvoices(u.workspaceId);
     expect(invs).toHaveLength(2);
     expect((invs[0].items as { name: string }[])[0].name).toMatch(/období/);

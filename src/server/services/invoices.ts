@@ -34,7 +34,7 @@ export interface InvoiceItem {
 export type InvoiceRow = typeof invoices.$inferSelect;
 
 export const PAYMENT_METHOD_LABEL: Record<string, string> = {
-  CARD: "platební kartou online (GoPay)",
+  CARD: "platební kartou online (Comgate)",
   BANK: "bankovním převodem",
 };
 

@@ -411,15 +411,25 @@ export function AdminOrders() {
     if (tab === "invoices") loadInvoices();
   }, [tab, loadInvoices]);
 
-  const orderAction = async (o: AdminOrder, action: "confirm" | "cancel") => {
+  const orderAction = async (o: AdminOrder, action: "confirm" | "cancel" | "refund") => {
     const text =
       action === "confirm"
         ? `Potvrdit přijetí ${czk(o.amountHaler)} (VS ${o.variableSymbol}) k ${new Date(paidAt).toLocaleDateString("cs-CZ")}? Připíše se kredit, odemkne analýza a odešle doklad.`
-        : `Zrušit objednávku ${o.number}?`;
+        : action === "refund"
+          ? `Vrátit zákazníkovi ${czk(o.amountHaler)} za objednávku ${o.number} na kartu přes Comgate? Odeberou se kredity / ukončí předplatné. Akci nelze vzít zpět.`
+          : `Zrušit objednávku ${o.number}?`;
     if (!window.confirm(text)) return;
     try {
       await api(`/api/admin/orders/${o.id}`, { body: { action, paidAt: action === "confirm" ? paidAt : undefined } });
-      setMsg({ tone: "ok", text: action === "confirm" ? `Platba ${o.number} potvrzena, doklad vystaven.` : `Objednávka ${o.number} zrušena.` });
+      setMsg({
+        tone: "ok",
+        text:
+          action === "confirm"
+            ? `Platba ${o.number} potvrzena, doklad vystaven.`
+            : action === "refund"
+              ? `Platba ${o.number} vrácena. Stornujte prosím doklad v záložce Doklady.`
+              : `Objednávka ${o.number} zrušena.`,
+      });
       await loadOrders();
     } catch (e) {
       setMsg({ tone: "error", text: errText(e, "Akce se nezdařila.") });
@@ -533,6 +543,11 @@ export function AdminOrders() {
                             Zrušit
                           </button>
                         )}
+                        {o.paymentMethod === "CARD" && o.status === "PAID" && (
+                          <button className="btn btn-ghost px-2 py-1 text-xs text-bad" onClick={() => orderAction(o, "refund")}>
+                            Vrátit platbu
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -542,7 +557,8 @@ export function AdminOrders() {
           )}
           <p className="text-xs text-muted">
             Platba převodem: po připsání na účet zkontrolujte částku a variabilní symbol a klikněte na „Platba přijata“. Aplikace připíše kredit, odemkne analýzu,
-            vystaví doklad a pošle ho zákazníkovi e-mailem. Platby kartou se potvrzují automaticky přes GoPay.
+            vystaví doklad a pošle ho zákazníkovi e-mailem. Platby kartou se potvrzují automaticky přes Comgate; tlačítkem „Vrátit platbu“ se platba kartou vrátí
+            přes bránu (odeberou se kredity, ukončí předplatné) – doklad pak stornujte v záložce Doklady.
           </p>
         </>
       ) : (
@@ -748,7 +764,7 @@ export function AdminSettings() {
         <TextInput label="DIČ (jen plátce DPH)" value={op.dic} onChange={(v) => setOp({ dic: v })} />
         <TextInput label="Sídlo / místo podnikání" value={op.address} onChange={(v) => setOp({ address: v })} help="Ulice a číslo, PSČ, obec – povinný údaj na dokladech." />
         <TextInput label="Kontaktní e-mail" type="email" value={op.email} onChange={(v) => setOp({ email: v })} error={errors["operator.email"]} />
-        <TextInput label="Telefon" value={op.phone} onChange={(v) => setOp({ phone: v })} help="GoPay vyžaduje telefon v kontaktech webu." />
+        <TextInput label="Telefon" value={op.phone} onChange={(v) => setOp({ phone: v })} help="Comgate vyžaduje kontaktní telefon na webu." />
         <div className="sm:col-span-2">
           <TextInput label="Údaj o zápisu (na dokladu)" value={op.registry} onChange={(v) => setOp({ registry: v })} />
         </div>

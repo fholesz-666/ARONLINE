@@ -1,13 +1,14 @@
 /**
  * Parametry opakované platby (předplatné) – zobrazují se zákazníkovi před souhlasem
- * podle požadavků GoPay („Jaké informace musím prezentovat pro opakované platby?“, ověřeno 22. 10. 2026)
+ * (pravidla karetních asociací pro platby kartou uloženou u obchodníka / card-on-file)
  * a ukládají se k objednávce jako doklad o udělení souhlasu.
+ * Platební brána: Comgate a.s. – první platba se zakládá s initRecurring, další platby strhává aplikace.
  */
 
 /** Verze textu souhlasu – při změně textu zvýšit. */
-export const RECURRENCE_TERMS_VERSION = "2026-10-22";
+export const RECURRENCE_TERMS_VERSION = "2026-12-07";
 
-/** Opakovaná platba se zakládá nejdéle na 10 let (parametr recurrence_date_to). */
+/** Opakovaná platba se zakládá nejdéle na 10 let (pak už aplikace další platby nestrhává). */
 export const RECURRENCE_MAX_MONTHS = 120;
 
 export interface RecurrenceTermsInput {
@@ -62,7 +63,11 @@ export function recurrenceTerms(p: RecurrenceTermsInput): RecurrenceTerm[] {
 }
 
 export const RECURRENCE_CONSENT =
-  "Souhlasím se založením opakované platby s výše uvedenými parametry a s uložením údajů o mé platební kartě u platební brány GoPay pro účely jejího provádění.";
+  "Souhlasím se založením opakované platby s výše uvedenými parametry a s uložením údajů o mé platební kartě u platební brány Comgate pro účely jejího provádění.";
 
 export const PCI_NOTE =
-  "S údaji o platební kartě nakládá GoPay s.r.o. podle mezinárodního bezpečnostního standardu PCI DSS Level 1 (nejvyšší úroveň zabezpečení při zpracování platebních karet). Provozovatel ARONLINE k údajům o kartě nemá přístup.";
+  "S údaji o platební kartě nakládá Comgate a.s. podle mezinárodního bezpečnostního standardu PCI DSS (požadavky na zabezpečení při zpracování platebních karet). Provozovatel ARONLINE k údajům o kartě nemá přístup.";
+
+/** Doporučený text o platební bráně (Comgate – „Loga a informace na webu“). */
+export const COMGATE_NOTE =
+  "Online platby zajišťuje platební brána Comgate. Poskytovatelem služby je Comgate a.s., licencovaná platební instituce pod dohledem České národní banky. Platby jsou zabezpečené a šifrované.";

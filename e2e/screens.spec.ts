@@ -54,6 +54,35 @@ test("snímky zadávání okolí a vedení", async ({ page }) => {
       [45, 10, 12, 10, 30, 7], [-45, 20, 10, 10, 38, 6], [10, 55, 13, 9, 45, 8], [-40, -45, 9, 8, 52, 5], [60, -30, 14, 12, 58, 7.5],
     ].map(([x, y, l, w, d, h], i) => ({ id: `n${i}`, footprint: rect(x as number, y as number, l as number, w as number), distance: d, heightEstimate: h, heightManual: null, include: true }));
     const data = proj.data;
+    const live = await page.request.get(`/api/geo/site?lon=15.17062&lat=50.72448`);
+    const sl = live.ok() ? await live.json() : null;
+    console.log("geo/site", live.status(), sl?.building ? "budova" : "bez budovy", sl?.neighbours?.length);
+    if (sl?.building) {
+      data.site.location = sl.location;
+      data.site.address = sl.address ? { text: sl.address } : null;
+      data.site.building = { id: sl.building.id, footprint: sl.building.footprint, area: sl.building.area, length: sl.building.length, width: sl.building.width, heightEstimate: sl.building.heightEstimate, terrainElevation: sl.building.terrainElevation, source: sl.building.source };
+      data.site.neighbours = sl.neighbours.map((n: { id: string; footprint: number[][]; distance: number; heightEstimate: number | null }) => ({ id: n.id, footprint: n.footprint, distance: n.distance, heightEstimate: n.heightEstimate, heightManual: null, include: true }));
+      data.site.terrain = sl.terrain;
+      data.calc.structure = { ...data.calc.structure, L: sl.building.length, W: sl.building.width, H: sl.building.heightEstimate ?? 10 };
+      const put = await page.request.put(`/api/projects/${id}`, { data: { version: proj.version, data }, headers: { Origin: origin } });
+      expect(put.ok()).toBeTruthy();
+      await page.reload();
+      real = true;
+    }
+  }
+  if (!real) {
+    const id = base.split("/").pop()!;
+    const origin = new URL(base).origin;
+    const g = await page.request.get(`/api/projects/${id}`);
+    const proj = (await g.json()).project;
+    const lon0 = 15.17062, lat0 = 50.72448, kx = 111320 * Math.cos((lat0 * Math.PI) / 180), ky = 110574;
+    const rect = (x: number, y: number, l: number, w: number) =>
+      [[x, y], [x + l, y], [x + l, y + w], [x, y + w], [x, y]].map(([a, b]) => [lon0 + a / kx, lat0 + b / ky]);
+    const nb = [
+      [20, 2, 12, 9, 8, 6.5], [-30, -5, 10, 8, 15, 7.2], [3, 28, 14, 10, 18, 9.8], [25, -28, 6, 6, 21, 3.1], [-12, -35, 16, 11, 25, null],
+      [45, 10, 12, 10, 30, 7], [-45, 20, 10, 10, 38, 6], [10, 55, 13, 9, 45, 8], [-40, -45, 9, 8, 52, 5], [60, -30, 14, 12, 58, 7.5],
+    ].map(([x, y, l, w, d, h], i) => ({ id: `n${i}`, footprint: rect(x as number, y as number, l as number, w as number), distance: d, heightEstimate: h, heightManual: null, include: true }));
+    const data = proj.data;
     data.site.location = { lon: lon0 + 7 / kx, lat: lat0 + 5 / ky };
     data.site.address = { text: "Mírové náměstí 19, Jablonec nad Nisou (syntetická data)" };
     data.site.building = { id: "main", footprint: rect(0, 0, 14, 10), area: 140, length: 14, width: 10, heightEstimate: 8.4, terrainElevation: 500, source: "test" };
@@ -67,7 +96,7 @@ test("snímky zadávání okolí a vedení", async ({ page }) => {
   await shot(page, "01-objekt-pc");
 
   await page.goto(`${base}?krok=okoli`);
-  await expect(page.getByText("Nejbližší budovy")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Nejbližší budovy" })).toBeVisible({ timeout: 30_000 });
   await shot(page, "02-okoli-pc");
 
   await page.goto(`${base}?krok=vedeni`);
@@ -89,7 +118,7 @@ test("snímky zadávání okolí a vedení", async ({ page }) => {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}?krok=okoli`);
-  await expect(page.getByText("Nejbližší budovy")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Nejbližší budovy" })).toBeVisible({ timeout: 30_000 });
   await shot(page, "06-okoli-mobil");
   await page.goto(`${base}?krok=vedeni`);
   await expect(page.getByLabel("Zdroj údajů o vedení").first()).toBeVisible();

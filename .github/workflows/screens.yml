@@ -4,7 +4,7 @@ on:
     branches: [vylepseni-zadavani-vedeni-okoli]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   screens:
     runs-on: ubuntu-24.04
@@ -31,6 +31,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Dostupnost ČÚZK z běžce
+        run: curl -sS -m 15 -o /dev/null -w "%{http_code} %{time_total}s\n" "https://ags.cuzk.gov.cz/arcgis/rest/services/RUIAN/MapServer/exts/GeocodeSOE/suggest?text=Mirove%20namesti%2019%20Jablonec&f=json" || true
       - run: npm ci
       - run: npm run build
       - run: |
@@ -40,11 +42,9 @@ jobs:
           npm start > server.log 2>&1 &
           npx --yes wait-on -t 60000 http://localhost:3000/api/health
           npx playwright test e2e/screens.spec.ts || (tail -50 server.log; exit 1)
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shots
-          path: |
-            shots/
-            test-results/
-          retention-days: 3
+      - name: Snímky do dočasné větve
+        if: always()
+        run: |
+          mkdir -p out && cp -r shots out/ 2>/dev/null || true; cp -r test-results out/ 2>/dev/null || true; tail -80 server.log > out/server.log 2>/dev/null || true
+          cd out && git init -q && git checkout -q -b shots-tmp && git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" shots-tmp

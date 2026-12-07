@@ -31,9 +31,39 @@ test("snímky zadávání okolí a vedení", async ({ page }) => {
   const base = page.url().split("?")[0];
 
   await page.goto(`${base}?krok=objekt`);
-  await page.getByLabel("Adresa nebo parcela").fill(process.env.E2E_ADDRESS ?? "Lesní 1155, Jablonec nad Nisou");
-  await page.getByRole("option").first().click({ timeout: 30_000 });
-  await expect(page.getByText("Zastavěná plocha obrysu")).toBeVisible({ timeout: 60_000 });
+  await page.getByLabel("Adresa nebo parcela").fill(process.env.E2E_ADDRESS ?? "Mírové náměstí 19, Jablonec nad Nisou");
+  const opt = page.getByRole("option").first();
+  let real = true;
+  try {
+    await opt.click({ timeout: 20_000 });
+    await expect(page.getByText("Zastavěná plocha obrysu")).toBeVisible({ timeout: 60_000 });
+  } catch {
+    real = false;
+  }
+  if (!real) {
+    // ČÚZK z běžce nedostupné → syntetické okolí (obdélníky budov kolem bodu v Jablonci)
+    const id = base.split("/").pop()!;
+    const origin = new URL(base).origin;
+    const g = await page.request.get(`/api/projects/${id}`);
+    const proj = (await g.json()).project;
+    const lon0 = 15.17062, lat0 = 50.72448, kx = 111320 * Math.cos((lat0 * Math.PI) / 180), ky = 110574;
+    const rect = (x: number, y: number, l: number, w: number) =>
+      [[x, y], [x + l, y], [x + l, y + w], [x, y + w], [x, y]].map(([a, b]) => [lon0 + a / kx, lat0 + b / ky]);
+    const nb = [
+      [20, 2, 12, 9, 8, 6.5], [-30, -5, 10, 8, 15, 7.2], [3, 28, 14, 10, 18, 9.8], [25, -28, 6, 6, 21, 3.1], [-12, -35, 16, 11, 25, null],
+      [45, 10, 12, 10, 30, 7], [-45, 20, 10, 10, 38, 6], [10, 55, 13, 9, 45, 8], [-40, -45, 9, 8, 52, 5], [60, -30, 14, 12, 58, 7.5],
+    ].map(([x, y, l, w, d, h], i) => ({ id: `n${i}`, footprint: rect(x as number, y as number, l as number, w as number), distance: d, heightEstimate: h, heightManual: null, include: true }));
+    const data = proj.data;
+    data.site.location = { lon: lon0 + 7 / kx, lat: lat0 + 5 / ky };
+    data.site.address = { text: "Mírové náměstí 19, Jablonec nad Nisou (syntetická data)" };
+    data.site.building = { id: "main", footprint: rect(0, 0, 14, 10), area: 140, length: 14, width: 10, heightEstimate: 8.4, terrainElevation: 500, source: "test" };
+    data.site.neighbours = nb;
+    data.site.terrain = { prominence: 2, radiusM: 250, higherSamples: 3, samples: 8 };
+    data.calc.structure = { ...data.calc.structure, L: 14, W: 10, H: 8.4 };
+    const put = await page.request.put(`/api/projects/${id}`, { data: { version: proj.version, data }, headers: { Origin: origin } });
+    expect(put.ok()).toBeTruthy();
+    await page.reload();
+  }
   await shot(page, "01-objekt-pc");
 
   await page.goto(`${base}?krok=okoli`);

@@ -1,0 +1,29 @@
+
+> aronline@0.1.0 start
+> next start
+
+   ▲ Next.js 15.5.28
+   - Local:        http://localhost:3000
+   - Network:      http://10.0.128.111:3000
+
+ ✓ Starting...
+ ✓ Ready in 218ms
+{"level":"info","event":"startup_migrations_done"}
+
+--- DEV E-MAIL (neodesláno) ---
+Komu: screens-1796637240032@example.cz
+Předmět: Potvrzení e-mailové adresy – ARONLINE
+
+Dobrý den,
+
+pro potvrzení e-mailové adresy otevřete tento odkaz (platí 48 hodin):
+http://localhost:3000/overeni-emailu?token=ftv5dqCoE10tNHdHZ4C_YKP9BF1F-itCIyiGeA3tKFk
+
+Pokud jste se neregistrovali, zprávu prosím ignorujte.
+
+—
+ARONLINE – analýza rizika ochrany před bleskem
+Kontakt: info@aronline.cz · http://localhost:3000/kontakty
+Obchodní podmínky: http://localhost:3000/pravni/obchodni-podminky
+--- KONEC ---
+

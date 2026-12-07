@@ -110,7 +110,8 @@ function outerRing(b: RuianBuilding): LonLat[] {
 
 /** Odhad výšky: max. povrch uvnitř obrysu − medián terénu kolem objektu. */
 async function estimateHeight(ringXY: XY[], frame: ReturnType<typeof localFrame>, detailed: boolean) {
-  const inside = interiorSamples(ringXY, detailed ? 5 : 1).map((p) => frame.toLonLat(p));
+  // u okolních budov 3 body (u členitého obrysu leží těžiště mimo budovu, např. ve dvoře)
+  const inside = interiorSamples(ringXY, detailed ? 5 : 3).map((p) => frame.toLonLat(p));
   const outside = exteriorSamples(ringXY, 3, detailed ? 4 : 2).map((p) => frame.toLonLat(p));
   const surf = (await pool(inside, 4, ([lon, lat]) => elevationAt("dmp", lon, lat))).filter((v): v is number => v != null);
   const terr = (await pool(outside, 4, ([lon, lat]) => elevationAt("dmr", lon, lat))).filter((v): v is number => v != null);

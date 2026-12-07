@@ -85,7 +85,7 @@ export interface EnvironmentSuggestion {
 /**
  * Návrh součinitele prostředí CE z hustoty zástavby kolem objektu (obrysy budov RÚIAN).
  * Prahy jsou záměrně opatrné – při nejistotě vychází spíše „venkovské / předměstské“ (vyšší CE = vyšší riziko):
- * pod 5 % zastavěné plochy venkov, 5–30 % předměstí, od 30 % město, město s budovou nad 20 m.
+ * pod 5 % zastavěné plochy venkov, 5–30 % předměstí, od 30 % město; město s vysokými budovami až při 3 a více budovách nad 20 m.
  * Norma posuzuje prostředí podél trasy vedení – návrh z okolí objektu je jen orientační.
  */
 export function suggestEnvironment(site: Pick<Site, "neighbours" | "building">, H?: number | null): EnvironmentSuggestion | null {
@@ -102,12 +102,13 @@ export function suggestEnvironment(site: Pick<Site, "neighbours" | "building">, 
   const radiusM = capped ? Math.max(30, Math.max(...nb.map((n) => n.distance))) : NOMINAL;
   const r0 = Math.sqrt(mainArea / Math.PI);
   let built = mainArea;
-  let tall = typeof H === "number" && H > 20;
+  // „budovy vyšší než 20 m“: alespoň 3 (jediný vysoký objekt nebo strom ve výškopisu prostředí nemění)
+  let tallCount = typeof H === "number" && H > 20 ? 1 : 0;
   for (const n of nb) {
     if (n.distance > radiusM || n.footprint.length < 3) continue;
     built += polygonArea(n.footprint.map((p) => frame.toXY(p as LonLat)));
     const h = n.heightManual ?? n.heightEstimate ?? null;
-    if (h != null && h > 20) tall = true;
+    if (h != null && h > 20) tallCount++;
   }
   const circle = Math.PI * Math.pow(radiusM + r0, 2);
   const density = Math.min(1, built / circle);
@@ -115,7 +116,7 @@ export function suggestEnvironment(site: Pick<Site, "neighbours" | "building">, 
   let key: CeKey;
   if (density < 0.05) key = "rural";
   else if (density < 0.3) key = "suburban";
-  else key = tall ? "urban_tall" : "urban";
+  else key = tallCount >= 3 ? "urban_tall" : "urban";
   const label = { rural: "venkovské", suburban: "předměstské", urban: "městské", urban_tall: "městské s budovami nad 20 m" }[key];
   return {
     key,

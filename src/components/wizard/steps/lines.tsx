@@ -112,7 +112,7 @@ export function StepLines({ data, update, issues, go }: StepProps) {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const [pickTarget, setPickTarget] = useState(false);
-  const [measuring, setMeasuring] = useState<{ lineId: string; points: LonLat[] } | null>(null);
+  const [measuring, setMeasuring] = useState<{ lineId: string; points: LonLat[]; endId?: string } | null>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const allNb = useMemo(() => neighbourInfos(data.site, H), [data.site, H]);
   const near = useMemo(() => allNb.slice(0, NEAREST_LIMIT), [allNb]);
@@ -172,17 +172,17 @@ export function StepLines({ data, update, issues, go }: StepProps) {
     setMeasuring({ lineId, points: [] });
     setTimeout(() => mapRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   };
-  const finishMeasure = (end?: { neighbourId: string; point: LonLat }) => {
+  const finishMeasure = () => {
     if (!measuring || !b) return setMeasuring(null);
-    const pts = end ? [...measuring.points, end.point] : measuring.points;
-    const { lineId } = measuring;
+    const { lineId, points: pts } = measuring;
+    let endId = measuring.endId;
     setMeasuring(null);
     if (!pts.length) return;
-    if (end) {
+    if (endId) {
       const line = lines.find((l) => l.id === lineId);
       if (line && !line.adjacentStructure && adjacentCount >= MAX_ADJACENT_STRUCTURES) {
         setMsg(`Lze zadat nejvýše ${MAX_ADJACENT_STRUCTURES} sousedních budov připojených vedením – délka se uloží bez propojení.`);
-        end = undefined;
+        endId = undefined;
       }
     }
     update((d) => {
@@ -192,7 +192,7 @@ export function StepLines({ data, update, issues, go }: StepProps) {
       d.site.lineRoutes[lineId] = pts.slice(0, 60);
       line.lengthM = Math.max(1, routeLength(pts, b.footprint));
       setProvenance(d, `calc.lines.${lineId}.length`, { origin: "auto", source: "Změřeno v mapě podle zakreslené trasy", quality: "estimated", confirmed: false });
-      if (end) connectNeighbour(d, lineId, end.neighbourId);
+      if (endId) connectNeighbour(d, lineId, endId);
     });
   };
   const measuringLine = measuring ? lines.find((l) => l.id === measuring.lineId) : null;
@@ -307,14 +307,17 @@ export function StepLines({ data, update, issues, go }: StepProps) {
       {measuring && measuringLine ? (
         <div className="flex flex-wrap items-center gap-2 border-l-4 border-signal bg-signal-soft px-3 py-2 text-sm" role="status">
           <span className="min-w-0 flex-1">
-            <strong>Kreslíte trasu „{measuringLine.name}“</strong> – klepejte do mapy od objektu k uzlu sítě (sloup, skříň, trafo). Klepnutím na číslovanou budovu trasu ukončíte v ní.
+            <strong>Kreslíte trasu „{measuringLine.name}“</strong> –{" "}
+            {measuring.endId
+              ? `trasa končí v budově ${near.find((n) => n.id === measuring.endId)?.rank ?? ""} (po potvrzení se s ní vedení propojí).`
+              : "klepejte do mapy od objektu k uzlu sítě (sloup, skříň, trafo). Klepnutím na číslovanou budovu trasu ukončíte v ní."}
             <span className="ml-1 font-semibold whitespace-nowrap">Délka: {fmtNum(liveLength, 4)} m</span>
           </span>
           <span className="flex gap-1.5">
-            <button className="btn btn-secondary px-2.5 py-1 text-sm" disabled={!measuring.points.length} onClick={() => setMeasuring({ ...measuring, points: measuring.points.slice(0, -1) })}>
+            <button className="btn btn-secondary px-2.5 py-1 text-sm" disabled={!measuring.points.length} onClick={() => setMeasuring({ ...measuring, points: measuring.points.slice(0, -1), endId: undefined })}>
               Zpět o bod
             </button>
-            <button className="btn btn-primary px-2.5 py-1 text-sm" disabled={!measuring.points.length} onClick={() => finishMeasure()}>
+            <button className="btn btn-primary px-2.5 py-1 text-sm" disabled={!measuring.points.length} onClick={finishMeasure}>
               Hotovo
             </button>
             <button className="btn btn-ghost px-2.5 py-1 text-sm" onClick={() => setMeasuring(null)}>
@@ -330,14 +333,15 @@ export function StepLines({ data, update, issues, go }: StepProps) {
         routes={routes}
         drawing={!!measuring}
         height="medium"
-        onPick={measuring ? (lon, lat) => setMeasuring((m) => (m && m.points.length < 59 ? { ...m, points: [...m.points, [lon, lat]] } : m)) : undefined}
+        onPick={measuring ? (lon, lat) => setMeasuring((m) => (m && !m.endId && m.points.length < 59 ? { ...m, points: [...m.points, [lon, lat]] } : m)) : undefined}
         onPickBuilding={
           measuring
             ? (id, lon, lat) => {
                 const n = near.find((x) => x.id === id);
-                if (!n) return;
+                if (!n || measuring.endId) return;
                 const from = measuring.points[measuring.points.length - 1] ?? ([lon, lat] as LonLat);
-                finishMeasure({ neighbourId: id, point: snapToFootprint(from, n.footprint) });
+                // trasa se v budově jen ukončí – propojení se uloží až po potvrzení „Hotovo“ (ochrana před omylem klepnutím)
+                setMeasuring({ ...measuring, points: [...measuring.points, snapToFootprint(from, n.footprint)], endId: id });
               }
             : undefined
         }

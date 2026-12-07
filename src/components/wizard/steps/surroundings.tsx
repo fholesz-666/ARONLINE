@@ -156,7 +156,7 @@ export function StepSurroundings({ data, update, issues, go }: StepProps) {
       {/* --- Okolní budovy ---------------------------------------------------- */}
       {b && (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-          <div>
+          <div className="lg:sticky lg:top-4 lg:self-start">
             <SiteMap
               location={data.site.location}
               main={{ id: b.id, footprint: b.footprint }}
@@ -194,7 +194,7 @@ export function StepSurroundings({ data, update, issues, go }: StepProps) {
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">{n.rank}</span>
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold">
-                          {fmtNum(n.distance)} m od objektu
+                          {n.distance < 0.5 ? "Přiléhá k objektu" : `${fmtNum(n.distance)} m od objektu`}
                           <span className="font-normal text-muted"> · {n.L > 0 ? `${fmtNum(n.L)} × ${fmtNum(n.W)} m` : "rozměry neznámé"}</span>
                         </p>
                         <div className="mt-1 flex flex-wrap gap-1">
@@ -229,7 +229,7 @@ export function StepSurroundings({ data, update, issues, go }: StepProps) {
                           value={n.lineId ?? NONE}
                           onChange={(v) => setConnection(n, v)}
                           options={[
-                            { value: NONE, label: "Nepropojena (jen poloha CD)" },
+                            { value: NONE, label: "Nepropojena" },
                             ...lines.map((l) => ({ value: l.id, label: `Vedení: ${l.name}`, group: "Existující vedení" })),
                             { value: NEW_POWER, label: "+ Nový silový kabel do této budovy", group: "Přidat vedení" },
                             { value: NEW_TLC, label: "+ Nový datový kabel do této budovy", group: "Přidat vedení" },
@@ -244,7 +244,7 @@ export function StepSurroundings({ data, update, issues, go }: StepProps) {
                                 </button>
                               </>
                             ) : (
-                              "Jen pokud budovu s objektem spojuje kovové vedení."
+                              "Budova ovlivňuje jen polohu CD. Vedení zvolte, jen pokud ji s objektem spojuje kovový kabel."
                             )
                           }
                         />

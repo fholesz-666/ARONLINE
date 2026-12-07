@@ -108,10 +108,11 @@ test("snímky zadávání okolí a vedení", async ({ page }) => {
 
   // měření trasy v mapě u prvního vedení
   await page.getByRole("button", { name: "Změřit v mapě" }).first().click();
+  await page.waitForTimeout(1200);
   const map = page.locator(".leaflet-container").first();
   const box = (await map.boundingBox())!;
-  await page.mouse.click(box.x + box.width * 0.62, box.y + box.height * 0.5);
-  await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.3);
+  await page.mouse.click(box.x + box.width * 0.15, box.y + box.height * 0.85);
+  await page.mouse.click(box.x + box.width * 0.06, box.y + box.height * 0.6);
   await shot(page, "04-vedeni-mereni-pc");
   await page.getByRole("button", { name: "Hotovo" }).click();
   await shot(page, "05-vedeni-zmereno-pc");

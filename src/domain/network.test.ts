@@ -76,8 +76,11 @@ describe("prostředí podél vedení (návrh CE)", () => {
     expect(e!.density).toBeLessThan(0.3);
   });
   it("hustá vysoká zástavba je město s budovami nad 20 m", () => {
-    const nb = Array.from({ length: 40 }, (_, i) => ({ id: `n${i}`, x: -40 + (i % 8) * 12, y: -40 + Math.floor(i / 8) * 18, l: 11, w: 16, distance: 2 + i, h: i === 3 ? 24 : 15 }));
+    const nb = Array.from({ length: 40 }, (_, i) => ({ id: `n${i}`, x: -40 + (i % 8) * 12, y: -40 + Math.floor(i / 8) * 18, l: 11, w: 16, distance: 2 + i, h: i % 10 === 3 ? 24 : 15 }));
     expect(suggestEnvironment(site(nb), 15)?.key).toBe("urban_tall");
+    // jediná vysoká budova (kostel, strom ve výškopisu) z města „město s vysokými budovami“ nedělá
+    const one = nb.map((n, i) => ({ ...n, h: i === 3 ? 24 : 15 }));
+    expect(suggestEnvironment(site(one), 15)?.key).toBe("urban");
   });
   it("bez obrysu objektu nic nenavrhuje", () => {
     expect(suggestEnvironment({ building: null, neighbours: [] })).toBeNull();

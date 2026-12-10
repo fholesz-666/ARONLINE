@@ -55,7 +55,7 @@ export default async function TermsPage() {
           se poskytuje elektronicky, žádné náklady na dodání se neúčtují.
         </li>
         <li>
-          Platit lze <strong>platební kartou online</strong> (případně Apple Pay, Google Pay nebo platebním tlačítkem banky) prostřednictvím platební brány Comgate
+          Platit lze <strong>platební kartou online</strong> (případně platebním tlačítkem banky) prostřednictvím platební brány Comgate
           {bank.enabled ? (
             <>
               {" "}

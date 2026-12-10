@@ -89,7 +89,7 @@ Podle Comgate („Jak získat platební bránu“, „Loga a informace na webu�
 - obchodní podmínky, reklamační řád (vrácení, zrušení), zásady ochrany osobních údajů, platební a dodací podmínky,
 - zabezpečení HTTPS,
 - **loga Visa a Mastercard v patičce** (doporučeno i logo Comgate s odkazem na www.comgate.eu).
-  Oficiální loga z balíčku Comgate (loga-komplet) uložte do `public/platby/` jako `visa.svg|png`, `mastercard.svg|png`,
-  `comgate.svg|png`. Patička je použije automaticky, do té doby zobrazuje textové štítky.
+  Oficiální loga z balíčku Comgate (loga-komplet 11/2024) jsou v `public/platby/` (`visa.svg` – Visa Brandmark Blue,
+  ořezaný jen prázdný okraj, `mastercard.svg` – mc_symbol, `comgate.svg` – cg-hor). Patička je použije automaticky.
 
 Doporučený text o bráně je v obchodních podmínkách i v ceníku (`COMGATE_NOTE` v `src/config/recurrence.ts`).

@@ -58,10 +58,10 @@ export default async function PricingPage() {
           <h2 className="text-xl">Platby</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-soft">
             {cardAvailable ? (
-              <li>Platbu kartou online zpracovává platební brána Comgate (karta, Apple Pay, Google Pay, platební tlačítka bank). Kredit se připíše po potvrzení platby, obvykle během několika sekund. Poskytovatelem služby je Comgate a.s., licencovaná platební instituce pod dohledem České národní banky.</li>
+              <li>Platbu kartou online zpracovává platební brána Comgate (platební karta, platební tlačítka bank). Kredit se připíše po potvrzení platby, obvykle během několika sekund. Poskytovatelem služby je Comgate a.s., licencovaná platební instituce pod dohledem České národní banky.</li>
             ) : (
               <li>
-                <strong>Platební brána již brzy.</strong> Platbu kartou, Apple Pay a Google Pay připravujeme.
+                <strong>Platební brána již brzy.</strong> Platbu kartou a platebními tlačítky bank připravujeme.
               </li>
             )}
             {bank.enabled && (

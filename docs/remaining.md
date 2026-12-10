@@ -22,7 +22,7 @@ Seznam je seřazený podle důležitosti. Bez bodů A1–A3 nelze aplikaci komer
 | B3 | **GitHub** | Hotovo: kód je v repozitáři `fholesz-666/ARONLINE`, CI (lint, typy, testy, build, E2E) prochází. Workflow Deploy běží po úspěšném CI, ale bez tajemství `RENDER_DEPLOY_HOOK_URL` nic nenasazuje |
 | B4 | **SMTP** pro e-maily z `info@aronline.cz` (ověření e-mailu, obnova hesla, platební údaje, doklady v příloze) + SPF/DKIM | Nenastaveno – schránka u hostingu domény nebo transakční služba (např. Brevo). EmailJS nevhodný (odesílá z prohlížeče) |
 | B5 | **Doména** `aronline.cz` → Render (Custom Domain), pak `APP_URL=https://aronline.cz` | Výchozí kanonická adresa v kódu už je aronline.cz |
-| B8 | **Loga Visa a Mastercard** (povinná) a Comgate z balíčku Comgate do `public/platby/` | Patička je použije automaticky, do té doby textové štítky |
+| B8 | Loga Visa, Mastercard a Comgate v patičce | Hotovo – oficiální loga z balíčku Comgate v `public/platby/` |
 | B9 | **Účet správce** – registrace `fholesz@gmail.com` na webu a potvrzení e-mailu (vyžaduje SMTP) | Role ADMIN se přidělí automaticky po ověření |
 | B6 | Deploy hook Renderu jako tajemství `RENDER_DEPLOY_HOOK_URL` v GitHubu | Nenastaveno |
 | B7 | **Docker obraz** sestavit a otestovat (jen u varianty VPS) | Nesestaveno – vývojové prostředí nemělo přístup k Docker Hubu |

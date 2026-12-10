@@ -174,12 +174,12 @@ export function PaymentMethods() {
     <div className="mt-4">
       <p className="text-xs text-muted">Online platby zajišťuje platební brána Comgate</p>
       <div className="mt-1 flex flex-wrap items-center gap-1" aria-label="Přijímané platební metody">
-        <span className={badge}>{logo(l.visa, "VISA")}</span>
-        <span className={badge}>{logo(l.mastercard, "Mastercard", "h-5")}</span>
-        <a href="https://www.comgate.eu" target="_blank" rel="noopener" className={`${badge} no-underline`}>
-          {logo(l.comgate, "Comgate")}
+        <span className={badge}>{logo(l.visa, "VISA", "h-3.5")}</span>
+        <span className={badge}>{logo(l.mastercard, "Mastercard", "h-6")}</span>
+        <a href="https://www.comgate.eu" target="_blank" rel="noopener" className={`${badge} no-underline`} title="Platební brána Comgate">
+          {logo(l.comgate, "Comgate", "h-4")}
         </a>
-        <span className={badge}>Apple Pay · Google Pay</span>
+        <span className={badge}>platební tlačítka bank</span>
         <span className={badge}>převod / QR platba</span>
       </div>
     </div>

@@ -361,9 +361,16 @@ export function buildReport(run: RunRecord): ReportModel {
 
   /* 5. Původ údajů ------------------------------------------------- */
   blocks.push({ type: "heading", level: 1, text: "5. Zdroj automaticky převzatých a předvyplněných údajů" });
-  const prov = Object.entries(ctx.provenance);
   const lineNames = new Map(input.lines.map((l) => [l.id, l.name]));
   const zoneNames = new Map(input.zones.map((z) => [z.id, z.name]));
+  // záznamy o původu smazaných vedení a zón do protokolu nepatří
+  const prov = Object.entries(ctx.provenance).filter(([k]) => {
+    const lm = k.match(/^calc\.lines\.([^.]+)/);
+    if (lm) return lineNames.has(lm[1]);
+    const zm = k.match(/^calc\.zones\.([^.[]+)\.systems$/);
+    if (zm) return zoneNames.has(zm[1]);
+    return true;
+  });
   const provLabel = (k: string) => {
     const lm = k.match(/^calc\.lines\.([^.]+)(?:\.(\w+))?$/);
     if (lm) {
@@ -390,7 +397,11 @@ export function buildReport(run: RunRecord): ReportModel {
   } else {
     blocks.push({ type: "paragraph", text: "Všechny vstupní údaje zadal zpracovatel ručně." });
   }
-  for (const note of ctx.site.dataNotes) blocks.push({ type: "paragraph", style: "note", text: note });
+  for (const note of ctx.site.dataNotes) {
+    // pokyn k ručnímu zadání výšky je jen nápověda průvodce – výška je ve výpočtu vždy zadána
+    if (note.startsWith("Výšku objektu se nepodařilo odhadnout")) continue;
+    blocks.push({ type: "paragraph", style: "note", text: note });
+  }
   blocks.push({
     type: "paragraph",
     style: "small",

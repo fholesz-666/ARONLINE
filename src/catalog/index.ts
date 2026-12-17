@@ -399,9 +399,18 @@ export interface LinePreset {
   short: string;
   group: string;
   help: string;
-  values: Omit<LineInput, "id" | "name" | "environment" | "lengthM" | "adjacentStructure">;
+  /**
+   * Předvyplněné hodnoty. Provedení vedení (tab. B.4) se u přípojek z veřejných sítí záměrně nevyplňuje –
+   * projektant ho musí zvolit sám (TN-C s PEN, stínění…), aby se do výpočtu nedostal neověřený předpoklad.
+   */
+  values: Omit<LineInput, "id" | "name" | "environment" | "lengthM" | "adjacentStructure" | "shielding"> & { shielding?: LineInput["shielding"] };
   /** Výchozí délka úseku, je-li pro daný druh vedení typická (jinak neznámá → 1 000 m). */
   lengthM?: number;
+  /**
+   * Délka se nepředvyplňuje ani nepovažuje za neznámou – projektant ji musí zadat (k uzlu sítě),
+   * nebo výslovně zvolit „Délka neznámá“ (1 000 m).
+   */
+  askLength?: boolean;
   /** Klíč předvolby vnitřního systému, který se k vedení přidá automaticky (jinak podle druhu vedení). */
   systemPreset?: string;
   basis: string;
@@ -412,35 +421,35 @@ export const LINE_PRESET_GROUPS = ["Silová přípojka", "Fotovoltaika (FVE)", "
 export const LINE_PRESETS: LinePreset[] = [
   {
     key: "lv_buried_pen",
-    label: "NN přípojka – kabel v zemi (síť TN-C s vícenásobně uzemněným PEN)",
+    label: "NN přípojka – kabel v zemi",
     short: "NN přípojka – kabel v zemi",
     group: "Silová přípojka",
-    help: "Typická kabelová přípojka z distribuční sítě NN. Ověřte provedení u distributora / v projektu přípojky.",
+    help: "Kabelová přípojka z distribuční sítě NN. Provedení sítě (TN-C s vícenásobně uzemněným PEN, nebo neznámé) a délku k transformátoru VN/NN zadejte podle vyjádření distributora.",
     values: {
       service: "power",
       installation: "buried",
       lineType: "lv_tlc",
-      shielding: "multi_grounded_neutral",
       shieldResistance: null,
       peb: "none",
     },
-    basis: "Tab. A.2 (v zemi), A.3 (NN), B.4 (vícenásobně uzemněný střední vodič).",
+    askLength: true,
+    basis: "Tab. A.2 (v zemi), A.3 (NN); provedení podle tab. B.4 volí projektant.",
   },
   {
     key: "lv_aerial_pen",
-    label: "NN přípojka – venkovní vedení (síť TN-C s vícenásobně uzemněným PEN)",
+    label: "NN přípojka – venkovní vedení",
     short: "NN přípojka – venkovní vedení",
     group: "Silová přípojka",
-    help: "Přípojka ze sloupu (holé vodiče nebo izolovaný závěsný kabel).",
+    help: "Přípojka ze sloupu (holé vodiče nebo izolovaný závěsný kabel). Provedení sítě a délku k transformátoru VN/NN zadejte podle vyjádření distributora.",
     values: {
       service: "power",
       installation: "aerial",
       lineType: "lv_tlc",
-      shielding: "multi_grounded_neutral",
       shieldResistance: null,
       peb: "none",
     },
-    basis: "Tab. A.2 (venkovní), A.3 (NN), B.4.",
+    askLength: true,
+    basis: "Tab. A.2 (venkovní), A.3 (NN); provedení podle tab. B.4 volí projektant.",
   },
   {
     key: "lv_buried_unshielded",
@@ -456,6 +465,7 @@ export const LINE_PRESETS: LinePreset[] = [
       shieldResistance: null,
       peb: "none",
     },
+    askLength: true,
     basis: "Tab. A.2, A.3, B.4 (nestíněné vedení v zemi).",
   },
   {
@@ -512,19 +522,19 @@ export const LINE_PRESETS: LinePreset[] = [
   },
   {
     key: "tlc_buried_unshielded",
-    label: "Telekomunikační kabel v zemi – metalický, nestíněný",
-    short: "Telekom. kabel v zemi – nestíněný",
+    label: "Telekomunikační kabel v zemi – metalický",
+    short: "Telekom. kabel v zemi",
     group: "Telekomunikace a data",
-    help: "Metalická přípojka (např. xDSL).",
+    help: "Metalická přípojka (např. xDSL). Zadávejte jen tehdy, je-li přípojka skutečně zřízena nebo projektována. Provedení (stínění) a délku k ústředně / DSLAM zadejte podle vyjádření operátora.",
     values: {
       service: "tlc",
       installation: "buried",
       lineType: "lv_tlc",
-      shielding: "buried_unshielded",
       shieldResistance: null,
       peb: "none",
     },
-    basis: "Tab. A.2, A.3, B.4.",
+    askLength: true,
+    basis: "Tab. A.2, A.3; provedení podle tab. B.4 volí projektant.",
   },
   {
     key: "tlc_buried_shield_bonded",
@@ -540,23 +550,24 @@ export const LINE_PRESETS: LinePreset[] = [
       shieldResistance: "rs_5_20",
       peb: "none",
     },
+    askLength: true,
     basis: "Tab. B.4, B.8 – odpor stínění podle katalogu kabelu.",
   },
   {
     key: "tlc_aerial_unshielded",
-    label: "Telekomunikační vedení venkovní – nestíněné",
+    label: "Telekomunikační vedení venkovní",
     short: "Telekom. vedení venkovní",
     group: "Telekomunikace a data",
-    help: "Závěsný metalický kabel ze sloupu.",
+    help: "Závěsný metalický kabel ze sloupu. Provedení a délku k ústředně / DSLAM zadejte podle vyjádření operátora.",
     values: {
       service: "tlc",
       installation: "aerial",
       lineType: "lv_tlc",
-      shielding: "aerial_unshielded",
       shieldResistance: null,
       peb: "none",
     },
-    basis: "Tab. A.2, B.4.",
+    askLength: true,
+    basis: "Tab. A.2; provedení podle tab. B.4 volí projektant.",
   },
   {
     key: "link_power_buried",

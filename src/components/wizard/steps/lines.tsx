@@ -7,6 +7,7 @@ import { MAX_ADJACENT_STRUCTURES, type LineInput } from "@/core/risk/methodologi
 import * as T from "@/core/risk/methodologies/csn-en-62305-2-ed2/tables";
 import { fmtNum } from "@/core/util/format";
 import {
+  autoLineName,
   BONDED_SHIELDS,
   describeLine,
   NEAREST_LIMIT,
@@ -37,7 +38,7 @@ type Template = { id: string; name: string; data: Omit<LineInput, "id"> };
 
 /** Rychlé přidání nejčastějších vedení (dlaždice). */
 const QUICK: { key: string; title: string; text: string; icon: "bolt" | "sun" | "phone" | "link" | "hv" }[] = [
-  { key: "lv_buried_pen", title: "Elektřina z distribuční sítě", text: "přípojka NN – kabel v zemi, síť TN-C", icon: "bolt" },
+  { key: "lv_buried_pen", title: "Elektřina z distribuční sítě", text: "přípojka NN – kabel v zemi", icon: "bolt" },
   { key: "pv_roof_dc", title: "FVE na střeše", text: "kabely od panelů ke střídači", icon: "sun" },
   { key: "tlc_buried_unshielded", title: "Telefon / internet", text: "metalický kabel (xDSL)", icon: "phone" },
   { key: "link_power_buried", title: "Kabel do jiné budovy", text: "garáž, dílna, sousední dům", icon: "link" },
@@ -99,8 +100,9 @@ const RS_SEGMENTS = [
 function lengthHelp(l: LineInput) {
   if (l.adjacentStructure) return "Od objektu k sousední budově, ve které vedení končí.";
   if (l.lineType === "hv_with_transformer") return "Od objektu k trafostanici nebo rozvodně VN.";
-  if (l.service === "tlc") return "Od objektu k nejbližšímu uzlu sítě – rozvaděč, skříň nebo sloup.";
-  return "Od objektu k nejbližšímu uzlu – přípojková skříň, sloup, transformátor; u FVE od pole panelů.";
+  if (l.service === "tlc")
+    return "Od objektu k uzlu sítě – telekomunikační ústředně nebo aktivnímu zařízení (DSLAM, multiplexer). Rozvaděč, skříň ani sloup uzlem nejsou. Neznámá délka → 1 000 m.";
+  return "Od objektu k uzlu sítě – transformátoru VN/NN (trafostanici). Přípojková skříň ani sloup NN uzlem nejsou. U FVE od pole panelů. Neznámá délka → 1 000 m.";
 }
 
 export function StepLines({ data, update, issues, go }: StepProps) {
@@ -136,6 +138,7 @@ export function StepLines({ data, update, issues, go }: StepProps) {
     const nb = opts.neighbour && opts.neighbour !== "manual" ? opts.neighbour : null;
     update((d) => {
       const id = createLine(d, pr.values, nb ? `${pr.short} ${nb.rank}` : pr.short, {
+        askLength: !nb && !roof && pr.askLength === true,
         lengthM: nb ? Math.max(1, Math.round(nb.distance * 10) / 10) : (roof ?? pr.lengthM ?? null),
         lengthSource: nb ? "Vzdálenost obrysů budov v mapě (RÚIAN)" : roof ? "Odhad z rozměrů objektu (L/2 + W/2 + H) – ověřte podle projektu FVE" : undefined,
         systemPreset: pr.systemPreset,
@@ -310,7 +313,7 @@ export function StepLines({ data, update, issues, go }: StepProps) {
             <strong>Kreslíte trasu „{measuringLine.name}“</strong> –{" "}
             {measuring.endId
               ? `trasa končí v budově ${near.find((n) => n.id === measuring.endId)?.rank ?? ""} (po potvrzení se s ní vedení propojí).`
-              : "klepejte do mapy od objektu k uzlu sítě (sloup, skříň, trafo). Klepnutím na číslovanou budovu trasu ukončíte v ní."}
+              : "klepejte do mapy od objektu k uzlu sítě (trafostanice VN/NN, telekom. ústředna / DSLAM). Klepnutím na číslovanou budovu trasu ukončíte v ní."}
             <span className="ml-1 font-semibold whitespace-nowrap">Délka: {fmtNum(liveLength, 4)} m</span>
           </span>
           <span className="flex gap-1.5">
@@ -360,8 +363,8 @@ export function StepLines({ data, update, issues, go }: StepProps) {
     const lenMeta = data.provenance[`calc.lines.${l.id}.length`];
     const envMeta = data.provenance[`calc.lines.${l.id}.environment`];
     const adjMeta = data.provenance[`calc.lines.${l.id}.adjacent`];
-    const kind = shieldKindOf(l.shielding);
-    const bonded = BONDED_SHIELDS.has(l.shielding);
+    const kind = l.shielding ? shieldKindOf(l.shielding) : undefined;
+    const bonded = l.shielding ? BONDED_SHIELDS.has(l.shielding) : false;
     const linked = data.site.neighbours.find((n) => n.lineId === l.id) ?? null;
     const linkedInfo = linked ? allNb.find((n) => n.id === linked.id) : undefined;
     // propojená budova mimo 5 nejbližších (např. po novém načtení okolí) se v nabídce zobrazí také
@@ -413,7 +416,10 @@ export function StepLines({ data, update, issues, go }: StepProps) {
             <Segmented
               label="Kudy vede (CI)"
               value={l.installation === "aerial" ? "aerial" : "buried"}
-              onChange={(v) => setLine(l.id, withInstallation(l, v === "aerial" ? "aerial" : l.installation === "buried_meshed" ? "buried_meshed" : "buried"))}
+              onChange={(v) => {
+                const inst = v === "aerial" ? "aerial" : l.installation === "buried_meshed" ? "buried_meshed" : "buried";
+                setLine(l.id, { ...withInstallation(l, inst), name: autoLineName(l.name, { ...l, installation: inst }) });
+              }}
               options={[
                 { value: "buried", label: "V zemi", hint: `CI = ${fmtNum(l.installation === "buried_meshed" ? 0.01 : 0.5)}` },
                 { value: "aerial", label: "Vzduchem", hint: "CI = 1" },
@@ -433,12 +439,13 @@ export function StepLines({ data, update, issues, go }: StepProps) {
             <NumberInput
               label="Délka úseku vedení LL"
               unit="m"
-              value={l.lengthM}
-              placeholder="neznámá – 1 000 m"
-              onChange={(v) => setLine(l.id, { lengthM: v ?? null }, (d) => setProvenance(d, `calc.lines.${l.id}.length`, null))}
+              value={l.lengthM ?? undefined}
+              placeholder={l.lengthM === null ? "neznámá – 1 000 m" : "zadejte délku"}
+              // vymazání hodnoty neznamená „neznámá délka“ – tu je nutné zvolit tlačítkem
+              onChange={(v) => setLine(l.id, { lengthM: v ?? (undefined as unknown as null) }, (d) => setProvenance(d, `calc.lines.${l.id}.length`, null))}
               error={issueFor(issues, `${p}.lengthM`)}
               badge={lenMeta ? <OriginBadge origin={lenMeta.origin} confirmed={lenMeta.confirmed} source={lenMeta.source} /> : null}
-              help={l.lengthM == null ? "Délka není známa – počítá se 1 000 m (nepříznivý případ)." : lengthHelp(l)}
+              help={l.lengthM === null ? "Délka není známa – počítá se 1 000 m (nepříznivý případ)." : lengthHelp(l)}
             />
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {b && (
@@ -446,9 +453,9 @@ export function StepLines({ data, update, issues, go }: StepProps) {
                   {isMeasuring ? "Ukončit měření" : hasRoute ? "Změřit znovu v mapě" : "Změřit v mapě"}
                 </button>
               )}
-              {l.lengthM != null && (
+              {l.lengthM !== null && (
                 <button type="button" className="btn btn-ghost px-2.5 py-1 text-sm" onClick={() => setLine(l.id, { lengthM: null }, (d) => setProvenance(d, `calc.lines.${l.id}.length`, null))}>
-                  Neznám délku
+                  Délka neznámá (1 000 m)
                 </button>
               )}
               {hasRoute && !isMeasuring && (
@@ -484,7 +491,14 @@ export function StepLines({ data, update, issues, go }: StepProps) {
                 const v = T.TABLE_CLD_CLI.rows[key].value;
                 return { value: s.value, label: s.label, title: `${s.help} ${T.TABLE_CLD_CLI.rows[key].label}`, hint: `CLD ${fmtNum(v.cld)} · CLI ${fmtNum(v.cli)}` };
               })}
-              help={SHIELD_KINDS.find((s) => s.value === kind)?.help}
+              error={issueFor(issues, `${p}.shielding`)}
+              help={
+                kind
+                  ? SHIELD_KINDS.find((s) => s.value === kind)?.help
+                  : l.service === "power"
+                    ? "Zvolte podle vyjádření distributora: síť TN-C s vícenásobně uzemněným PEN (CLI = 0,2), nebo nestíněný kabel, není-li provedení známo (CLI = 1)."
+                    : "Zvolte podle vyjádření operátora: nestíněný, nebo stíněný kabel (stínění spojené / nespojené s přípojnicí)."
+              }
             />
             {bonded && (
               <Segmented
@@ -592,7 +606,12 @@ export function StepLines({ data, update, issues, go }: StepProps) {
                 size="sm"
                 value={l.service}
                 onChange={(v) =>
-                  setLine(l.id, v === "tlc" && l.shielding === "multi_grounded_neutral" ? { service: v, shielding: shieldKeyFor("unshielded", l.installation), lineType: "lv_tlc" } : { service: v, ...(v === "tlc" ? { lineType: "lv_tlc" as const } : {}) })
+                  setLine(l.id, {
+                    ...(v === "tlc" && l.shielding === "multi_grounded_neutral"
+                      ? { service: v, shielding: undefined as unknown as LineInput["shielding"], lineType: "lv_tlc" as const }
+                      : { service: v, ...(v === "tlc" ? { lineType: "lv_tlc" as const } : {}) }),
+                    name: autoLineName(l.name, { ...l, service: v, ...(v === "tlc" ? { lineType: "lv_tlc" as const } : {}) }),
+                  })
                 }
                 options={[
                   { value: "power", label: "Silové", hint: "napájení, FVE" },

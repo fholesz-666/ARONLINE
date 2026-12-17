@@ -146,7 +146,7 @@ export const SHIELD_KINDS: { value: ShieldKind; label: string; help: string; ser
   { value: "isolating", label: "Oddělovací rozhraní", help: "Vedení s oddělovacím rozhraním podle ČSN EN 62305-4 (CLD = CLI = 0).", services: ["power", "tlc"] },
 ];
 
-export function shieldKindOf(key: ClKey): ShieldKind {
+export function shieldKindOf(key: ClKey | undefined): ShieldKind {
   switch (key) {
     case "multi_grounded_neutral":
       return "pen";
@@ -190,9 +190,32 @@ export const BONDED_SHIELDS = new Set<ClKey>(["shielded_buried_bonded", "shielde
 export function withInstallation(line: Pick<LineInput, "installation" | "shielding" | "soilResistivity">, installation: CiKey) {
   return {
     installation,
-    shielding: shieldKeyFor(shieldKindOf(line.shielding), installation),
+    // provedení, které projektant ještě nezvolil, zůstane nezvolené (nepřepne se na „nestíněné“)
+    shielding: line.shielding ? shieldKeyFor(shieldKindOf(line.shielding), installation) : line.shielding,
     ...(installation === "aerial" ? { soilResistivity: null } : {}),
   };
+}
+
+/**
+ * Automatické názvy vedení z předvoleb. Změní-li projektant uložení nebo druh vedení a název je stále
+ * automatický, název se přizpůsobí (aby např. venkovní vedení nemělo v protokolu název „kabel v zemi“).
+ */
+const AUTO_LINE_NAMES: Record<"power" | "tlc", Record<"aerial" | "buried", string>> = {
+  power: { buried: "NN přípojka – kabel v zemi", aerial: "NN přípojka – venkovní vedení" },
+  tlc: { buried: "Telekom. kabel v zemi", aerial: "Telekom. vedení venkovní" },
+};
+const LEGACY_AUTO_NAMES = new Set([
+  ...Object.values(AUTO_LINE_NAMES).flatMap((m) => Object.values(m)),
+  "Telekom. kabel v zemi – nestíněný",
+  "Telekom. kabel v zemi – stíněný",
+  "NN kabel v zemi – provedení neznámé",
+]);
+export function autoLineName(
+  current: string,
+  next: Pick<LineInput, "service" | "installation" | "lineType">,
+): string {
+  if (!LEGACY_AUTO_NAMES.has(current.trim()) || next.lineType === "hv_with_transformer") return current;
+  return AUTO_LINE_NAMES[next.service][next.installation === "aerial" ? "aerial" : "buried"];
 }
 
 /* ------------------------------------------------------------------ */
@@ -314,8 +337,8 @@ export function describeLine(l: Pick<LineInput, "service" | "installation" | "le
   const parts = [
     l.service === "power" ? (l.lineType === "hv_with_transformer" ? "VN s trafem" : "silové") : "telekom./data",
     CI_SHORT[l.installation],
-    l.lengthM == null ? "délka neznámá (1 000 m)" : `${String(l.lengthM).replace(".", ",")} m`,
-    KIND_SHORT[shieldKindOf(l.shielding)],
+    l.lengthM === undefined ? "délka nezadána" : l.lengthM == null ? "délka neznámá (1 000 m)" : `${String(l.lengthM).replace(".", ",")} m`,
+    l.shielding ? KIND_SHORT[shieldKindOf(l.shielding)] : "provedení nezvoleno",
     CE_SHORT[l.environment],
     l.adjacentStructure ? "končí v sousední budově" : null,
   ];

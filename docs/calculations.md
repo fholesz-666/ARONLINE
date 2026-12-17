@@ -39,7 +39,9 @@ Dokument PDF a DOCX obsahuje ID výpočtu, verzi jádra a oba otisky. Výpočet 
 1. **Vnitřní systémy:** v každé zóně jeden systém na vedení (rozhoduje nejnižší UW). PC a PM zóny = 1 − Π(1 − Pi).
 2. **Složky z vedení** (RU, RV, RW, RZ) se počítají pro vedení připojená k vnitřním systémům zóny.
 3. **PTA:** při více opatřeních součin. **rp:** volí se jedno opatření (s nejnižší hodnotou).
-4. **LL:** neznámá délka = 1 000 m. Delší úsek = varování.
+4. **LL:** délka úseku k uzlu sítě (transformátor VN/NN, telekomunikační ústředna / DSLAM – ne přípojková skříň ani sloup). U předvoleb přípojek ji projektant musí zadat, nebo výslovně zvolit „neznámá“ (= 1 000 m). Delší úsek = varování.
+4a. **Provedení vedení (tab. B.4):** u předvoleb NN přípojek a telekomunikačních vedení se nepředvyplňuje (TN-C s PEN, stínění) – volí projektant, jinak výpočet neproběhne.
+4b. **PC bez LPS:** koordinovaný systém SPD snižuje PC jen ve stavbě chráněné LPS (tab. B.3, pozn. 1) – bez LPS se pro PC uvažuje PSPD = 1 (na PM, PW, PZ se SPD uplatní). Od verze jádra 0.2.1.
 5. **AD složitého objektu:** max(AD; AD').
 6. **Referenční stav bez opatření:** ruší se PB, PEB, PSPD, PTA, PTU, rp, KS1, KS2. Vedení, kabeláž (KS3), zóny a ztráty zůstávají.
 7. **L4 bez údajů o hodnotách:** podíly hodnot zadává uživatel (výchozí 1 = konzervativní).

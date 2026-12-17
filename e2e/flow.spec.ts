@@ -73,7 +73,11 @@ test("kompletní průchod analýzou s platbou a exportem", async ({ page }) => {
   // 5. Vedení
   await page.getByRole("button", { name: /Elektřina z distribuční sítě/ }).click();
   await expect(page.getByLabel("Zdroj údajů o vedení")).toBeVisible();
-  await expect(page.getByText(/silové · v zemi · délka neznámá/)).toBeVisible();
+  // předvolba přípojky nevyplňuje délku ani provedení – zadá je projektant
+  await expect(page.getByText(/silové · v zemi · délka nezadána · provedení nezvoleno/)).toBeVisible();
+  await page.getByRole("button", { name: "Délka neznámá (1 000 m)" }).click();
+  await page.getByRole("radio", { name: /^Síť TN-C \(PEN\)/ }).click();
+  await expect(page.getByText(/silové · v zemi · délka neznámá \(1 000 m\) · TN-C \(PEN\)/)).toBeVisible();
   // přepínače místo rozbalovacích seznamů: uložení vedení
   await page.getByRole("radio", { name: /^Vzduchem/ }).click();
   await expect(page.getByRole("radio", { name: /^Vzduchem/ })).toHaveAttribute("aria-checked", "true");

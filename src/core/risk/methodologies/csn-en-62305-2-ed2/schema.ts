@@ -76,10 +76,21 @@ export const zLine = z.object({
   installation: zCi,
   lineType: zCt,
   environment: zCe,
-  /** Délka úseku LL v m; null = neznámá → použije se 1 000 m. */
-  lengthM: z.number().finite().positive().max(100000).nullable(),
-  /** Řádek tab. B.4 (stínění, uzemnění, izolace). */
-  shielding: zCl,
+  /**
+   * Délka úseku LL v m (od objektu k uzlu sítě – transformátor VN/NN, telekomunikační ústředna / DSLAM);
+   * null = neznámá → použije se 1 000 m. Projektant musí délku zadat, nebo výslovně zvolit „neznámá“.
+   */
+  lengthM: z
+    .number({
+      required_error: "Zadejte délku úseku LL, nebo zvolte „Délka neznámá“ (počítá se 1 000 m)",
+      invalid_type_error: "Zadejte délku úseku LL v metrech",
+    })
+    .finite()
+    .positive()
+    .max(100000)
+    .nullable(),
+  /** Řádek tab. B.4 (stínění, uzemnění, izolace). Předvolba ho záměrně nevyplňuje – volí projektant. */
+  shielding: z.enum(keysOf(TABLE_CLD_CLI.rows), { required_error: "Zvolte provedení vedení (tab. B.4 – CLD, CLI)" }),
   /** Odpor stínění RS – jen pro stínění spojené s přípojnicí (tab. B.8). */
   shieldResistance: zShieldResistance.nullable(),
   /** SPD pro vyrovnání potenciálů na vstupu vedení (tab. B.7 – PEB). */

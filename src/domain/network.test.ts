@@ -145,3 +145,22 @@ describe("ostatní", () => {
     expect(hilltopHint(null)).toBeNull();
   });
 });
+
+describe("oprava 12/2026 – nezvolené provedení a automatické názvy", () => {
+  it("změna uložení nezvolené provedení nepřepne na „nestíněné“", async () => {
+    const r = withInstallation({ installation: "buried", shielding: undefined as never, soilResistivity: null }, "aerial");
+    expect(r.shielding).toBeUndefined();
+  });
+  it("automatický název se přizpůsobí uložení, vlastní název zůstane", async () => {
+    const { autoLineName } = await import("./network");
+    expect(autoLineName("Telekom. kabel v zemi – nestíněný", { service: "tlc", installation: "aerial", lineType: "lv_tlc" })).toBe("Telekom. vedení venkovní");
+    expect(autoLineName("NN přípojka – kabel v zemi", { service: "power", installation: "aerial", lineType: "lv_tlc" })).toBe("NN přípojka – venkovní vedení");
+    expect(autoLineName("Přípojka z pilíře P1", { service: "power", installation: "aerial", lineType: "lv_tlc" })).toBe("Přípojka z pilíře P1");
+  });
+  it("popis vedení rozliší nezadanou a neznámou délku", () => {
+    const base = { service: "power", installation: "buried", shielding: "buried_unshielded", environment: "suburban", lineType: "lv_tlc", adjacentStructure: null } as const;
+    expect(describeLine({ ...base, lengthM: undefined as never })).toContain("délka nezadána");
+    expect(describeLine({ ...base, lengthM: null })).toContain("délka neznámá (1 000 m)");
+    expect(describeLine({ ...base, shielding: undefined as never, lengthM: 10 })).toContain("provedení nezvoleno");
+  });
+});

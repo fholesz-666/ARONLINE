@@ -530,6 +530,8 @@ export function calculateScenario(input: Ed2Input, scenario: "designed" | "unpro
 
   /* --- Zóny -------------------------------------------------------- */
   const PB = rowValue(T.TABLE_PB, input.structure.lps);
+  /** Stavba chráněná LPS (podmínka, aby koordinovaný systém SPD snižoval PC – tab. B.3, pozn. 1). */
+  const lpsPresent = input.structure.lps !== "none";
   const zones: ZoneResult[] = input.zones.map((zone, zi) => {
     const zp = `${prefix}zone:${zone.id}.`;
     const zpath = `zones[${zi}]`;
@@ -633,23 +635,30 @@ export function calculateScenario(input: Ed2Input, scenario: "designed" | "unpro
          Ostatní řádky tab. B.4 mají CLD = 1, takže výsledek je CLD z tabulky. */
       const shieldedInternal = sys.ks3 === "shielded_bonded";
       const CLDpc = CLD;
+      // Koordinovaný systém SPD snižuje PC jen ve stavbě chráněné LPS (tab. B.3, pozn. 1); bez LPS PSPD = 1 pro PC.
+      const PSPDc = lpsPresent ? PSPD : 1;
+      const pcNotes = [
+        ...(!lpsPresent && PSPD !== 1
+          ? ["Stavba není chráněna LPS – koordinovaný systém SPD nesnižuje PC, pro PC se uvažuje PSPD = 1 (tab. B.3, pozn. 1). Na PM, PW a PZ se SPD uplatní."]
+          : []),
+        ...(!shieldedInternal && CLD === 0
+          ? ["Nestíněný vnitřní systém s CLD = 0 (tab. B.4, pozn. 4): předpokládá se indukované napětí Ui ≤ UW – ověřte podle ČSN EN 62305-4, příl. A."]
+          : []),
+      ];
       const PCi = step({
         key: sp + "PC",
         symbol: "PCi",
         label: `Pravděpodobnost poruchy vnitřního systému (úder do objektu) – „${sys.name}“`,
-        value: PSPD * CLDpc,
+        value: PSPDc * CLDpc,
         formula: E.PC.formula,
-        substituted: `PC = ${f(PSPD)} · ${f(CLDpc)}`,
+        substituted: `PC = ${f(PSPDc)} · ${f(CLDpc)}`,
         equationId: E.PC.id,
         normRef: E.PC.normRef,
         inputs: [
           { symbol: "PSPD", value: PSPD, source: tableSource(T.TABLE_PSPD, sys.pspd), label: T.TABLE_PSPD.rows[sys.pspd].label },
           { symbol: "CLD", value: CLD, source: tableSource(T.TABLE_CLD_CLI, clRow), label: T.TABLE_CLD_CLI.rows[clRow].label },
         ],
-        notes:
-          !shieldedInternal && CLD === 0
-            ? ["Nestíněný vnitřní systém s CLD = 0 (tab. B.4, pozn. 4): předpokládá se indukované napětí Ui ≤ UW – ověřte podle ČSN EN 62305-4, příl. A."]
-            : undefined,
+        notes: pcNotes.length ? pcNotes : undefined,
       });
       // Čl. B.5: u zařízení nevyhovujících výrobkovým normám (odolnost, výdržné napětí) se uvažuje PM = 1.
       const nonCompliant = sys.nonCompliant === true;
@@ -1099,7 +1108,7 @@ export function calculateScenario(input: Ed2Input, scenario: "designed" | "unpro
         messages.push({
           severity: "warning",
           code: "PSPD_WITHOUT_LPS",
-          message: `Zóna „${z.name}“: koordinovaný systém SPD snižuje PC podle tab. B.3, pozn. 1 jen ve stavbách chráněných LPS nebo se souvislou kovovou / železobetonovou konstrukcí jako náhodným LPS.`,
+          message: `Zóna „${z.name}“: koordinovaný systém SPD snižuje PC podle tab. B.3, pozn. 1 jen ve stavbách chráněných LPS – pro PC se proto uvažuje PSPD = 1 (na PM, PW, PZ se SPD uplatní).`,
           path: `zones[${zi}].internalSystems`,
         });
       }
@@ -1148,7 +1157,7 @@ export function calculateScenario(input: Ed2Input, scenario: "designed" | "unpro
       messages.push({
         severity: "warning",
         code: "PERSONS_SUM_EXCEEDS_TOTAL",
-        message: `Součet osob v zónách (${f(sumNz)}) je větší než celkový počet osob nt (${f(input.structure.totalPersons)}).`,
+        message: `Součet osob v zónách (${f(sumNz)}) je větší než celkový počet osob nt (${f(input.structure.totalPersons)}) – podíl nz/nt v některé zóně je větší než podle normy (nt zahrnuje osoby ve všech zónách, viz příklad E.3). Výsledek je na straně bezpečnosti, ale v dokumentaci to působí jako chyba – zvažte úpravu nz nebo nt.`,
         path: "structure.totalPersons",
       });
     }

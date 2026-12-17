@@ -52,26 +52,28 @@ export function clearLineProvenance(d: ProjectData, lineId: string) {
   for (const k of Object.keys(d.provenance)) if (k === prefix || k.startsWith(prefix + ".")) delete d.provenance[k];
 }
 
-export type NewLineBase = Omit<LineInput, "id" | "name" | "environment" | "lengthM" | "adjacentStructure"> & Partial<LineInput>;
+export type NewLineBase = Omit<LineInput, "id" | "name" | "environment" | "lengthM" | "adjacentStructure" | "shielding"> & Partial<LineInput>;
 
 /** Přidá vedení s předvyplněným prostředím z okolí a k němu vnitřní systém ve vnitřní zóně. Vrací id vedení. */
 export function createLine(
   d: ProjectData,
   base: NewLineBase,
   name: string,
-  opts: { fromTemplate?: boolean; lengthM?: number | null; lengthSource?: string; systemPreset?: string } = {},
+  opts: { fromTemplate?: boolean; lengthM?: number | null; lengthSource?: string; systemPreset?: string; askLength?: boolean } = {},
 ): string {
   const c = calcOf(d);
   const id = `l-${uid()}`;
   const env = suggestEnvironment(d.site, typeof c.structure?.H === "number" ? c.structure.H : null);
-  const line: LineInput = {
+  // U předvoleb přípojek z veřejných sítí se délka ani provedení (tab. B.4) nepředvyplňují – zadá je projektant
+  // (do té doby výpočet hlásí chybějící údaj). Proto může být lengthM / shielding dočasně nevyplněné.
+  const line = {
     environment: env?.key ?? "suburban",
-    lengthM: opts.lengthM ?? null,
+    lengthM: opts.askLength ? undefined : (opts.lengthM ?? null),
     adjacentStructure: null,
     ...base,
     id,
     name,
-  };
+  } as LineInput;
   c.lines = [...(c.lines ?? []), line];
   setProvenance(
     d,

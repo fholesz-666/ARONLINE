@@ -49,10 +49,10 @@ export async function SiteHeader() {
             </Link>
           ) : (
             <>
-              <Link href="/prihlaseni" className="btn btn-ghost px-2 whitespace-nowrap sm:px-4">
-                Přihlásit se
+              <Link href="/prihlaseni" className="btn btn-ghost gap-0 px-1.5 text-sm sm:px-4 sm:text-[0.9375rem]">
+                Přihlásit<span className="hidden sm:inline">&nbsp;se</span>
               </Link>
-              <Link href="/registrace" className="btn btn-primary px-3 whitespace-nowrap sm:px-4">
+              <Link href="/registrace" className="btn btn-primary px-2.5 text-sm sm:px-4 sm:text-[0.9375rem]">
                 Založit účet
               </Link>
             </>

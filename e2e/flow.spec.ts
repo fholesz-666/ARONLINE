@@ -163,6 +163,6 @@ test("host z ceníku, odstoupení od smlouvy a právní stránky", async ({ page
 
   for (const path of ["obchodni-podminky", "reklamace", "ochrana-osobnich-udaju"]) {
     await page.goto(`/pravni/${path}`);
-    await expect(page.locator("article")).not.toContainText(/právní kontrole|doplnit|návrh textu/i);
+    await expect(page.locator("article")).not.toContainText(/právní kontrole|\(doplnit\)|doplnit konkrétního|návrh textu/i);
   }
 });

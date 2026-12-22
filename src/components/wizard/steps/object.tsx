@@ -96,10 +96,12 @@ export function StepObject({ data, update, project, issues }: StepProps) {
   const [error, setError] = useState<string | null>(null);
   const [suggestedType, setSuggestedType] = useState<{ key: string; use: string } | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Vybraná adresa – našeptávač se po výběru znovu neotevírá. */
+  const chosen = useRef<string | null>(data.site.query || null);
 
   useEffect(() => {
     if (debounce.current) clearTimeout(debounce.current);
-    if (q.trim().length < 3 || locked) {
+    if (q.trim().length < 3 || locked || q === chosen.current) {
       setSugs([]);
       return;
     }
@@ -130,6 +132,7 @@ export function StepObject({ data, update, project, issues }: StepProps) {
   }
 
   async function choose(s: Suggestion) {
+    chosen.current = s.text;
     setSugs([]);
     setQ(s.text);
     update((d) => (d.site.query = s.text));

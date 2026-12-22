@@ -18,6 +18,7 @@ interface Product {
 }
 
 interface Billing {
+  isGuest?: boolean;
   isAdmin?: boolean;
   contactEmail: string;
   products: Product[];
@@ -189,7 +190,14 @@ export function BillingPanel() {
                   <li key={f}>{f}</li>
                 ))}
               </ul>
-              {(
+              {b.isGuest ? (
+                <div className="mt-4 flex flex-col gap-2">
+                  <p className="text-sm text-ink-soft">Bez registrace se analýza kupuje přímo v ní: vyplňte ji a zaplaťte v posledním kroku „Výsledek a dokumentace“.</p>
+                  <Link className="btn btn-primary" href="/app">
+                    Přejít k analýzám
+                  </Link>
+                </div>
+              ) : (
                 <div className="mt-4 flex flex-col gap-2">
                   {(b.payments.available || p.type === "SUBSCRIPTION" || !b.bank.available) && (
                   <button

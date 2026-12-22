@@ -28,9 +28,9 @@ export async function SiteHeader() {
           </a>
         </div>
       </div>
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4">
         <Brand />
-        <nav className="flex items-center gap-1 text-[0.9375rem]" aria-label="Hlavní navigace">
+        <nav className="flex items-center gap-1 text-sm sm:text-[0.9375rem]" aria-label="Hlavní navigace">
           <Link href="/cenik" className="btn btn-ghost hidden sm:inline-flex">
             Ceník
           </Link>
@@ -49,10 +49,10 @@ export async function SiteHeader() {
             </Link>
           ) : (
             <>
-              <Link href="/prihlaseni" className="btn btn-ghost">
+              <Link href="/prihlaseni" className="btn btn-ghost px-2 whitespace-nowrap sm:px-4">
                 Přihlásit se
               </Link>
-              <Link href="/registrace" className="btn btn-primary">
+              <Link href="/registrace" className="btn btn-primary px-3 whitespace-nowrap sm:px-4">
                 Založit účet
               </Link>
             </>

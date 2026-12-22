@@ -222,6 +222,10 @@ select.input {
   margin-top: 1.75rem;
   margin-bottom: 0.5rem;
 }
+.prose-legal h3 {
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
 .prose-legal p,
 .prose-legal li {
   margin-bottom: 0.5rem;

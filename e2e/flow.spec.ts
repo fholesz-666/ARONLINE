@@ -142,3 +142,27 @@ test("nepřihlášený uživatel nemá přístup do aplikace ani k API", async (
   const post = await request.post("/api/projects", { data: { name: "x", buildingType: "family_house" } });
   expect(post.status()).toBe(403); // chybí hlavička Origin → CSRF ochrana
 });
+
+test("host z ceníku, odstoupení od smlouvy a právní stránky", async ({ page }) => {
+  await page.goto("/cenik");
+  await page.getByRole("link", { name: "Začít analýzu" }).click();
+  await expect(page).toHaveURL(/prihlaseni\?host=1/);
+  await expect(page.getByRole("heading").first()).toHaveText(/Bez registrace/);
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Pokračovat jako host" }).click();
+  await expect(page).toHaveURL(/\/app$/);
+  await shot(page, "20-host");
+
+  await page.goto("/odstoupeni-od-smlouvy?objednavka=AR20261222-000001");
+  await page.getByLabel("Jméno a příjmení").fill("Jana Nováková");
+  await page.getByLabel("E-mail pro potvrzení").fill("jana@example.cz");
+  await page.getByRole("button", { name: "Odstoupit od smlouvy" }).click();
+  await shot(page, "21-odstoupeni");
+  await page.getByRole("button", { name: "Potvrdit odstoupení od smlouvy" }).click();
+  await expect(page.getByText("Odstoupení jsme přijali")).toBeVisible();
+
+  for (const path of ["obchodni-podminky", "reklamace", "ochrana-osobnich-udaju"]) {
+    await page.goto(`/pravni/${path}`);
+    await expect(page.locator("article")).not.toContainText(/právní kontrole|\(doplnit\)|doplnit konkrétního|návrh textu/i);
+  }
+});

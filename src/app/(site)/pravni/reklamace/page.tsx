@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { LegalDraftNotice, Operator } from "@/components/legal";
+import Link from "next/link";
+import { Operator } from "@/components/legal";
+import { WITHDRAWAL_PATH } from "@/config/legal";
 
 export const metadata: Metadata = { title: "Reklamace a řešení chyb" };
 
@@ -7,7 +9,6 @@ export default function ComplaintsPage() {
   return (
     <article className="prose-legal mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-3xl">Reklamační řád a řešení chyb</h1>
-      <LegalDraftNotice />
 
       <h2>1. Co lze reklamovat</h2>
       <ul>
@@ -34,7 +35,10 @@ export default function ComplaintsPage() {
           U chyby výpočtu uveďte, v čem se výsledek liší od očekávání a z jakého podkladu vycházíte (číslo tabulky nebo rovnice normy, případně protokol z jiného programu se
           stejnými vstupy).
         </li>
-        <li>Reklamaci je třeba uplatnit bez zbytečného odkladu, nejpozději do 6 měsíců od zaplacení dotčené analýzy.</li>
+        <li>
+          Podnikatel uplatní reklamaci bez zbytečného odkladu, nejpozději do 6 měsíců od zaplacení dotčené analýzy. Spotřebitel může vytknout vadu, která se u jednorázově
+          zakoupené analýzy projeví do 2 let od zpřístupnění, u předplatného po celou dobu jeho trvání.
+        </li>
       </ol>
 
       <h2>4. Lhůty</h2>
@@ -46,6 +50,17 @@ export default function ComplaintsPage() {
         <li>Platba stržena, ale nepřipsána: dořešení s platební bránou a připsání plnění, nebo vrácení peněz stejnou cestou, jakou byly zaplaceny.</li>
         <li>Neoprávněná reklamace: písemné zdůvodnění zamítnutí.</li>
         <li>Peníze vracíme do 14 dnů od uznání reklamace. Vrácením ceny se odemčená analýza znovu uzamkne.</li>
+        <li>Zákonná práva spotřebitele z vadného plnění (odstranění vady, přiměřená sleva, odstoupení od smlouvy) nejsou tímto řádem omezena.</li>
+      </ul>
+
+      <h2>5a. Storno a odstoupení od smlouvy</h2>
+      <ul>
+        <li>Nezaplacenou objednávku můžete zrušit v aplikaci, nebo ji prostě nezaplatit – nic vám neúčtujeme.</li>
+        <li>Předplatné zrušíte kdykoli v sekci Předplatné a kredity; platí do konce zaplaceného období.</li>
+        <li>
+          Spotřebitel může do 14 dnů odstoupit od smlouvy funkcí <Link href={WITHDRAWAL_PATH}>Odstoupit od smlouvy</Link>. U odemčené analýzy toto právo zaniká, protože
+          jde o digitální obsah zpřístupněný na žádost zákazníka (<Link href="/pravni/obchodni-podminky#odstoupeni">obchodní podmínky, čl. 4</Link>).
+        </li>
       </ul>
 
       <h2>6. Dohledatelnost výpočtu</h2>
@@ -55,7 +70,11 @@ export default function ComplaintsPage() {
 
       <h2>7. Mimosoudní řešení</h2>
       <p>
-        Služba je určena podnikatelům. Spory se řeší přednostně dohodou; nedojde-li k dohodě, rozhoduje příslušný soud České republiky.
+        Spory se snažíme řešit přednostně dohodou. Spotřebitel se může obrátit na Českou obchodní inspekci (
+        <a href="https://adr.coi.gov.cz" rel="noopener">
+          adr.coi.gov.cz
+        </a>
+        ), která řeší spotřebitelské spory mimosoudně. Nedojde-li k dohodě, rozhoduje příslušný soud České republiky.
       </p>
     </article>
   );

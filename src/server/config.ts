@@ -3,6 +3,7 @@
  * Tajné hodnoty se nikdy nelogují.
  */
 import { z } from "zod";
+import { TERMS_VERSION as DEFAULT_TERMS_VERSION } from "@/config/legal";
 import { OWNER_ADMIN_EMAILS } from "@/config/operator";
 
 const bool = (def: boolean) =>
@@ -41,7 +42,7 @@ const envSchema = z.object({
   /** Resend (HTTPS API) – má přednost před SMTP; Render free blokuje odchozí SMTP porty. */
   RESEND_API_KEY: z.string().optional(),
   /** Verze obchodních podmínek, se kterou uživatel souhlasí při registraci. */
-  TERMS_VERSION: z.string().default("2026-10-návrh"),
+  TERMS_VERSION: z.string().default(DEFAULT_TERMS_VERSION),
   /** Identifikace provozovatele pro patičku a doklady. */
   OPERATOR_NAME: z.string().default("Filip Holesz"),
   OPERATOR_ICO: z.string().default("09000461"),

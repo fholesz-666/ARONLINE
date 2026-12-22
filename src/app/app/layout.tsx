@@ -48,6 +48,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               Obchodní podmínky
             </Link>{" "}
             ·{" "}
+            <Link className="link" href="/odstoupeni-od-smlouvy">
+              Odstoupit od smlouvy
+            </Link>{" "}
+            ·{" "}
             <a className="link" href="https://fvsol.cz" rel="noopener">
               Projekce FVE a LPS – fvsol.cz
             </a>

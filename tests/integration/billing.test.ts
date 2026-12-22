@@ -365,6 +365,30 @@ describe("vrácení platby", () => {
     expect(p?.state).toBe("REFUNDED");
     await expect(m.payments.refundCardPayment(orderId, dave.id)).rejects.toMatchObject({ status: 404 });
   });
+  it("vrácení platby za jednorázovou analýzu ji znovu uzamkne a nechá nulový zůstatek; lze ji koupit znovu", async () => {
+    const eva = await makeUser("eva-refund@example.cz", "Eva");
+    const p = await newProject(eva, "Vrácená");
+    const { orderId } = await pay(eva, "SINGLE", p.id);
+    expect(await m.billing.getUnlock(p.id)).not.toBeNull();
+    await m.payments.refundCardPayment(orderId, eva.id);
+    expect(await m.billing.getUnlock(p.id)).toBeNull();
+    expect(await m.billing.creditBalance(eva.workspaceId)).toBe(0);
+    const project = await db.query.projects.findFirst({ where: eq(m.schema.projects.id, p.id) });
+    expect(project?.objectLockedAt).toBeNull();
+    await pay(eva, "SINGLE", p.id);
+    expect(await m.billing.getUnlock(p.id)).not.toBeNull();
+    expect(await m.billing.creditBalance(eva.workspaceId)).toBe(0);
+  });
+
+  it("den stržení předplatného se po kratším měsíci neposune", () => {
+    const d = (s: string) => new Date(s + "T10:00:00Z");
+    const anchor = d("2027-01-31");
+    expect(m.payments.nextPeriodEnd(null, anchor, 1)).toEqual(d("2027-02-28"));
+    expect(m.payments.nextPeriodEnd(anchor, d("2027-02-28"), 1)).toEqual(d("2027-03-31"));
+    expect(m.payments.nextPeriodEnd(anchor, d("2027-03-31"), 1)).toEqual(d("2027-04-30"));
+    // platba po výpadku na kotvu nenavazuje – období se počítá od ní
+    expect(m.payments.nextPeriodEnd(anchor, d("2027-05-05"), 1)).toEqual(d("2027-06-05"));
+  });
 });
 
 describe.skipIf(getVerificationSummaryForTest().fullyVerified)("blokace bez ověřeného jádra", () => {

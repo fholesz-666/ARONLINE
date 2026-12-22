@@ -40,7 +40,7 @@ export default function LpsRiskPage() {
         Výsledkem je dokument, který projektant přikládá k projektové dokumentaci stavby nebo k projektu hromosvodu či fotovoltaické elektrárny.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/prihlaseni" className="btn btn-primary">
+        <Link href="/prihlaseni?host=1" className="btn btn-primary">
           Spočítat analýzu online
         </Link>
         <Link href="/cenik" className="btn btn-secondary">

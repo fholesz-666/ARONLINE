@@ -188,7 +188,7 @@ export default async function VvLandingPage() {
             <p className="text-xl font-bold">Zdarma</p>
             <p className="text-[2.6rem] leading-none font-extrabold">0 Kč</p>
             <ul className="list-disc space-y-2 pl-5 text-ink-soft">
-              <li>Neomezeně prostor a členů komise</li>
+              <li>Až 60 prostor a 9 členů komise v jednom protokolu</li>
               <li>Vyhodnocení, doporučená opatření a krytí IP</li>
               <li>PDF ihned a odkaz pro pozdější úpravy</li>
               <li>Jemný vodoznak a patička, PDF zamčené proti úpravám</li>

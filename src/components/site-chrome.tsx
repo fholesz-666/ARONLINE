@@ -28,9 +28,9 @@ export async function SiteHeader() {
           </a>
         </div>
       </div>
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4">
         <Brand />
-        <nav className="flex items-center gap-1 text-[0.9375rem]" aria-label="Hlavní navigace">
+        <nav className="flex items-center gap-1 text-sm sm:text-[0.9375rem]" aria-label="Hlavní navigace">
           <Link href="/cenik" className="btn btn-ghost hidden sm:inline-flex">
             Ceník
           </Link>
@@ -49,10 +49,10 @@ export async function SiteHeader() {
             </Link>
           ) : (
             <>
-              <Link href="/prihlaseni" className="btn btn-ghost">
-                Přihlásit se
+              <Link href="/prihlaseni" className="btn btn-ghost gap-0 px-1.5 text-sm sm:px-4 sm:text-[0.9375rem]">
+                Přihlásit<span className="hidden sm:inline">&nbsp;se</span>
               </Link>
-              <Link href="/registrace" className="btn btn-primary">
+              <Link href="/registrace" className="btn btn-primary px-2.5 text-sm sm:px-4 sm:text-[0.9375rem]">
                 Založit účet
               </Link>
             </>
@@ -112,6 +112,9 @@ export async function SiteFooter() {
           </Link>
           <Link className="link" href="/pravni/reklamace">
             Reklamace a řešení chyb
+          </Link>
+          <Link className="link" href="/odstoupeni-od-smlouvy">
+            Odstoupit od smlouvy
           </Link>
         </nav>
         <nav className="flex flex-col gap-1.5" aria-label="Průvodce">

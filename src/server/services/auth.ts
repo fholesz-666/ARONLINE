@@ -304,6 +304,16 @@ export async function changePassword(userId: string, currentPassword: string, ne
   await audit("user.password_changed", { userId });
 }
 
+/** Přihlašovací a technické záznamy se mažou po 12 měsících; záznamy k platbám a potvrzení odpovědnosti zůstávají (viz Zásady ochrany OÚ). */
+export async function purgeSecurityLogs(now = new Date()): Promise<void> {
+  const cutoff = new Date(now);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - 12);
+  await getDb().execute(sql`
+    delete from audit_logs
+    where created_at < ${cutoff}
+      and action in ('user.login', 'user.password_reset_requested', 'user.password_reset', 'user.password_changed', 'project.calculate', 'project.export')`);
+}
+
 /** Doba, po které se maže nedokončený účet hosta bez jakékoli objednávky (viz Zásady ochrany OÚ). */
 export const GUEST_RETENTION_DAYS = 60;
 

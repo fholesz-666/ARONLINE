@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LIABILITY_CONFIRMATION } from "@/config/liability";
 import { FvsolPromo } from "@/components/fvsol";
+import { WITHDRAWAL_PATH } from "@/config/legal";
+import { getConfig } from "@/server/config";
 import { Operator } from "@/components/legal";
 import { COMGATE_NOTE, PCI_NOTE, RECURRENCE_MAX_MONTHS } from "@/config/recurrence";
 import { getSettings } from "@/server/services/settings";
@@ -13,10 +15,14 @@ export const dynamic = "force-dynamic";
 export default async function TermsPage() {
   const { operator, bank } = await getSettings();
   const vat = operator.vatPayer;
+  const version = getConfig().TERMS_VERSION;
   return (
     <article className="prose-legal mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-3xl">Obchodní podmínky služby ARONLINE</h1>
-      <p className="mt-4 text-sm text-muted">Verze: {process.env.TERMS_VERSION ?? "2026-10-návrh"}</p>
+      <p className="mt-4 text-sm text-muted">
+        Verze {version}, účinná od {new Date(version).toLocaleDateString("cs-CZ")}. Pro uživatele registrované dříve platí tato verze po uplynutí 14 dnů od oznámení
+        změny e-mailem.
+      </p>
 
       <h2>1. Provozovatel a předmět služby</h2>
       <ol>
@@ -28,8 +34,9 @@ export default async function TermsPage() {
           zaplacení stáhnout dokumentaci ve formátech PDF a DOCX. Výpočet podle ČSN EN IEC 62305-2 ed. 3 bude do služby doplněn od 10/2027.
         </li>
         <li>
-          Služba je určena odborníkům – projektantům, revizním technikům a realizačním firmám. Uživatel (dále „zpracovatel“) jedná v rámci své podnikatelské nebo
-          odborné činnosti. Služba není určena spotřebitelům.
+          Služba je určena především odborníkům – projektantům, revizním technikům a realizačním firmám, kteří ji používají v rámci své podnikatelské nebo odborné činnosti
+          (uživatel dále též „zpracovatel“). Uzavře-li smlouvu spotřebitel, tedy člověk, který nejedná v rámci svého podnikání nebo povolání, náležejí mu všechna práva,
+          která spotřebitelům dává zákon; ustanovení těchto podmínek, která by je omezovala, se vůči němu nepoužijí.
         </li>
       </ol>
 
@@ -47,10 +54,25 @@ export default async function TermsPage() {
         <li>Provozovatel může účet nebo přístup hosta zablokovat při porušení podmínek, zneužití služby nebo ohrožení bezpečnosti.</li>
       </ol>
 
+      <h2 id="objednavka">2a. Objednávka a uzavření smlouvy</h2>
+      <ol>
+        <li>
+          <strong>Jednorázová analýza:</strong> zákazník se přihlásí nebo zvolí „Pokračovat jako host“, založí a vyplní analýzu, zdarma si zobrazí výsledek a v kroku
+          „Výsledek a dokumentace“ objedná odemčení dokumentace. <strong>Balíček a předplatné:</strong> registrovaný uživatel je objedná v sekci „Předplatné a kredity“.
+        </li>
+        <li>Před odesláním objednávky zákazník vidí název produktu a konečnou cenu a může údaje zkontrolovat a opravit.</li>
+        <li>
+          Objednávka se odesílá tlačítkem s uvedením platby (např. „Zaplatit kartou“) a zavazuje k zaplacení. Smlouva je uzavřena, jakmile služba objednávku přijme a
+          zobrazí platební bránu nebo platební údaje pro převod. Smlouva se uzavírá v českém jazyce.
+        </li>
+        <li>Údaje o objednávce jsou uloženy u provozovatele, registrovaný uživatel je najde v aplikaci. Tyto podmínky si zákazník může uložit nebo vytisknout.</li>
+        <li>Náklady na internetové připojení si hradí zákazník. Ke službě stačí běžný aktuální internetový prohlížeč a program pro otevření PDF nebo DOCX.</li>
+      </ol>
+
       <h2>3. Ceny a platby</h2>
       <ol>
         <li>
-          Aktuální ceny jsou uvedeny v <Link href="/cenik">ceníku</Link>. Ceny jsou konečné v Kč{vat ? " a zahrnují DPH" : "; provozovatel není plátcem DPH"}. Služba
+          Aktuální ceny jsou uvedeny v <Link href="/cenik">ceníku</Link>, cena placené verze protokolu VV také na stránce <Link href="/vnejsi-vlivy">Vnější vlivy</Link>. Ceny jsou konečné v Kč{vat ? " a zahrnují DPH" : "; provozovatel není plátcem DPH"}. Služba
           se poskytuje elektronicky, žádné náklady na dodání se neúčtují.
         </li>
         <li>
@@ -72,6 +94,17 @@ export default async function TermsPage() {
         <li>
           Ke každé přijaté platbě (i k obnově předplatného) se automaticky vystaví doklad (faktura). Doklad je dostupný v aplikaci v sekci Předplatné a kredity
           a zasílá se e-mailem.
+        </li>
+      </ol>
+
+      <h3 id="dodani">Dodací podmínky</h3>
+      <ol>
+        <li>
+          Služba se dodává výhradně elektronicky. Dokumentace k odemčené analýze (PDF a DOCX) je ke stažení v aplikaci, nic se nezasílá poštou a dodání je bez poplatku.
+        </li>
+        <li>
+          Při platbě kartou se analýza, kredity nebo předplatné zpřístupní ihned po potvrzení platby bránou, obvykle během několika sekund. Při platbě převodem je
+          zpřístupníme bez zbytečného odkladu po připsání platby na účet.
         </li>
       </ol>
 
@@ -105,7 +138,8 @@ export default async function TermsPage() {
         <li>
           <strong>Zrušení:</strong> zákazník může opakovanou platbu kdykoli zrušit v aplikaci tlačítkem „Zrušit předplatné“ v sekci Předplatné a kredity, nebo
           e-mailem na <a href={`mailto:${operator.email}`}>{operator.email}</a>. Zrušením se okamžitě zastaví další platby; předplatné lze využívat do konce již
-          zaplaceného období, již uhrazená částka se nevrací. Zrušení provozovatel potvrdí e-mailem.
+          zaplaceného období a již uhrazená částka se nevrací. Tím není dotčeno právo spotřebitele odstoupit od smlouvy do 14 dnů (čl. 4). Zrušení provozovatel potvrdí
+          e-mailem.
         </li>
         <li>
           Změnu nastavení opakované platby (např. změnu tarifu) lze provést zrušením stávajícího předplatného a objednáním nového, případně po dohodě e-mailem na{" "}
@@ -125,11 +159,12 @@ export default async function TermsPage() {
           Před zaplacením nebo odemčením musí zpracovatel potvrdit prohlášení o odpovědnosti (čl. 6). Bez potvrzení nelze dokumentaci odemknout. Potvrzení se ukládá
           s datem a verzí textu.
         </li>
-        <li>
-          Spotřebitel může od smlouvy odstoupit bez udání důvodu do 14 dnů od jejího uzavření, a to e-mailem na {operator.email}; provozovatel vrátí přijatou
-          platbu do 14 dnů stejným platebním prostředkem. Odstoupit nelze od smlouvy o dodání digitálního obsahu, pokud byl obsah se souhlasem spotřebitele
+        <li id="odstoupeni">
+          Spotřebitel může od smlouvy odstoupit bez udání důvodu do 14 dnů od jejího uzavření, a to přímo na webu funkcí{" "}
+          <Link href={WITHDRAWAL_PATH}>Odstoupit od smlouvy</Link> (odkaz je v patičce webu) nebo e-mailem na {operator.email}. Přijetí odstoupení provozovatel potvrdí
+          e-mailem a přijatou platbu vrátí do 14 dnů stejným platebním prostředkem. Odstoupit nelze od smlouvy o dodání digitálního obsahu, pokud byl obsah se souhlasem spotřebitele
           zpřístupněn před uplynutím lhůty (§ 1837 písm. l) občanského zákoníku): odemčením analýzy spotřebitel výslovně žádá o okamžité zpřístupnění dokumentace
-          a bere na vědomí, že tím u odemčené analýzy právo na odstoupení zaniká. U balíčku se vrací poměrná část za nevyčerpané kredity, u předplatného poměrná část
+          a bere na vědomí, že tím u odemčené analýzy právo na odstoupení zaniká; potvrzení o tom dostane e-mailem. U balíčku se vrací poměrná část za nevyčerpané kredity, u předplatného poměrná část
           za dny do odstoupení, pokud v něm dosud nebyla odemčena žádná analýza. Tím nejsou dotčena práva z vadného plnění (čl. 7).
         </li>
       </ol>
@@ -144,7 +179,7 @@ export default async function TermsPage() {
         <li>Bezplatná verze protokolu obsahuje v zápatí odkaz na služby ARONLINE a FVSOL.</li>
         <li>
           Placená verze (Profi) se kupuje k jednomu konkrétnímu protokolu a zahrnuje dokument bez reklamního zápatí, s logem uživatele a export do formátu DOCX.
-          Úpravy téhož protokolu a opakované exporty jsou v ceně. Placenou verzi lze uhradit pouze kartou přes platební bránu.
+          Úpravy téhož protokolu a opakované exporty jsou v ceně. Placenou verzi lze uhradit kartou přes platební bránu, registrovaný uživatel ji může odemknout i jedním kreditem.
         </li>
         <li>
           Objednáním placené verze spotřebitel výslovně žádá o její zpřístupnění ihned po zaplacení a bere na vědomí, že tím právo odstoupit od smlouvy zaniká
@@ -199,8 +234,9 @@ export default async function TermsPage() {
           Před odemčením dokumentace zpracovatel potvrzuje toto prohlášení: <em>„{LIABILITY_CONFIRMATION}“</em>
         </li>
         <li>
-          Je-li odpovědnost provozovatele dána kogentním ustanovením právního předpisu, je omezena na výši ceny zaplacené za dotčenou analýzu, nebo za poslední měsíc
-          předplatného; to neplatí pro škodu způsobenou úmyslně nebo z hrubé nedbalosti.
+          Je-li odpovědnost provozovatele dána kogentním ustanovením právního předpisu, je vůči podnikateli omezena na výši ceny zaplacené za dotčenou analýzu, nebo za poslední
+          měsíc předplatného. Žádné ustanovení těchto podmínek neomezuje náhradu újmy způsobené člověku na jeho přirozených právech (zejména na životě a zdraví), újmy
+          způsobené úmyslně nebo z hrubé nedbalosti ani zákonná práva spotřebitele, včetně práv z vadného plnění.
         </li>
       </ol>
 
@@ -225,6 +261,13 @@ export default async function TermsPage() {
       <h2>10. Závěrečná ustanovení</h2>
       <ol>
         <li>Právní vztahy se řídí právem České republiky.</li>
+        <li>
+          Spotřebitel může spor řešit mimosoudně u České obchodní inspekce, Ústřední inspektorát – oddělení ADR, Gorazdova 1969/24, 120 00 Praha 2,{" "}
+          <a href="https://adr.coi.gov.cz" rel="noopener">
+            adr.coi.gov.cz
+          </a>
+          .
+        </li>
         <li>Provozovatel může podmínky změnit. O změně informuje registrované uživatele e-mailem nejméně 14 dní předem. Nesouhlasí-li uživatel, může účet zrušit.</li>
       </ol>
 

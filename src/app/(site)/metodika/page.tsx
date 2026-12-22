@@ -40,6 +40,26 @@ export default function MethodologyPage() {
         ))}
       </section>
 
+      <section className="mt-10" id="rozdily">
+        <h2 className="text-xl">Rozdíly proti programu OEZ Prozik</h2>
+        <p className="mt-2 max-w-[75ch] text-ink-soft">
+          Porovnali jsme výsledek s protokolem programu Prozik 2.60 pro skutečnou stavbu mateřské školy. Celkové riziko R1 se lišilo o 0,2 %, což odpovídá zaokrouhlení NG v protokolu.
+          Rozdíly mohou vzniknout v těchto bodech:
+        </p>
+        <ul className="mt-3 max-w-[75ch] list-disc space-y-1.5 pl-5 text-ink-soft">
+          <li>
+            <strong>Hustota úderů NG z bouřkových dnů:</strong> příloha A normy uvádí NG ≈ 0,1 · Td (výchozí v ARONLINE), Prozik používá NG = 0,04 · Td<sup>1,25</sup> podle
+            ČSN 33 2000-4-443. V aplikaci lze zvolit obojí.
+          </li>
+          <li>
+            <strong>Vedení s vícenásobně uzemněným vodičem PEN:</strong> ARONLINE počítá CLI = 0,2 podle tab. B.4, Prozik v porovnávaném protokolu použil 1. Projeví se u složky RZ.
+          </li>
+          <li>
+            <strong>Stíněný vnitřní kabel:</strong> KS3 = 0,0001 platí podle tab. B.5 jen při pospojování stínění na obou koncích.
+          </li>
+        </ul>
+      </section>
+
       <section className="mt-10">
         <h2 className="text-xl">Ověření normových tabulek a vzorců</h2>
         <p className="mt-2 max-w-[75ch] text-ink-soft">

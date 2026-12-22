@@ -116,10 +116,10 @@ export const mails = {
     subject: `Pozvánka do týmu ${workspaceName} – ARONLINE`,
     text: `Dobrý den,\n\nbyli jste pozváni do týmu „${workspaceName}“ v aplikaci ARONLINE.\nPozvánku přijmete zde (platí 7 dní):\n${link}${footer()}`,
   }),
-  paymentReceived: (to: string, orderNumber: string, productName: string, amount: string, invoiceNumber?: string, nextStep?: string): Mail => ({
+  paymentReceived: (to: string, orderNumber: string, productName: string, amount: string, invoiceNumber?: string, nextStep?: string, withdrawal?: string): Mail => ({
     to,
     subject: `Platba přijata – objednávka ${orderNumber}`,
-    text: `Dobrý den,\n\nděkujeme, platba za „${productName}“ (${amount}) byla přijata.${invoiceNumber ? `\nV příloze posíláme doklad č. ${invoiceNumber}.` : ""}\n${nextStep ?? "Přehled objednávek a dokladů najdete v aplikaci v sekci Předplatné a kredity."}${footer()}`,
+    text: `Dobrý den,\n\nděkujeme, platba za „${productName}“ (${amount}) byla přijata.${invoiceNumber ? `\nV příloze posíláme doklad č. ${invoiceNumber}.` : ""}\n${nextStep ?? "Přehled objednávek a dokladů najdete v aplikaci v sekci Předplatné a kredity."}${withdrawal ? `\n\n${withdrawal}` : ""}${footer()}`,
   }),
   bankTransferInstructions: (
     to: string,
@@ -138,6 +138,12 @@ export const mails = {
     to,
     subject: `Protokol o určení vnějších vlivů – ${objectName}`,
     text: `Dobrý den,\n\nprotokol o určení vnějších vlivů pro objekt „${objectName}“ je připravený.\nZde si ho můžete kdykoli znovu stáhnout nebo upravit (odkaz nikomu nepřeposílejte):\n${link}\n\nPotřebujete k objektu i analýzu rizika ochrany před bleskem podle ČSN EN 62305-2? Spočítáte ji na ${site()}.\nProjekci FVE a hromosvodů zajistí https://fvsol.cz.${footer()}`,
+  }),
+  withdrawalReceived: (to: string, bcc: string, p: { name: string; order: string; at: string }): Mail => ({
+    to,
+    bcc,
+    subject: `Potvrzení o přijetí odstoupení od smlouvy – ${p.order}`,
+    text: `Dobrý den,\n\npotvrzujeme, že jsme přijali vaše odstoupení od smlouvy.\n\nObsah podání:\nOznamuji, že odstupuji od smlouvy uzavřené na webu ${site()}.\nJméno: ${p.name}\nObjednávka: ${p.order}\nE-mail pro potvrzení: ${to}\nOdesláno: ${p.at}\n\nPodání posoudíme a ozveme se vám. Je-li odstoupení možné, vrátíme platbu do 14 dnů stejným způsobem, jakým byla zaplacena.\nPokud jste odstoupení neposlali vy, napište nám prosím na ${getConfig().OPERATOR_EMAIL}.${footer()}`,
   }),
   subscriptionRenewalFailed: (to: string, productName: string, amount: string, until: string, final: boolean): Mail => ({
     to,

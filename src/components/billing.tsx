@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { WITHDRAWAL_PATH } from "@/config/legal";
 import { PCI_NOTE, RECURRENCE_CONSENT, recurrenceTerms } from "@/config/recurrence";
 import { api, ApiError } from "@/lib/api";
 import { Checkbox, Notice, Spinner } from "./ui";
@@ -34,6 +35,7 @@ interface Billing {
   ledger: { id: string; delta: number; reason: string; note: string | null; createdAt: string }[];
   payments: { available: boolean; reason?: string };
   bank: { available: boolean; reason?: string };
+  recurring: boolean;
 }
 
 const ORDER_STATUS: Record<string, string> = { PENDING: "čeká na platbu", PAID: "zaplaceno", CANCELED: "zrušeno", FAILED: "chyba", REFUNDED: "vráceno" };
@@ -249,10 +251,15 @@ export function BillingPanel() {
             <div className="mt-4 max-w-3xl space-y-3" id="souhlas-opakovana-platba">
               <h3 className="text-lg">Objednávka předplatného – {p.name}</h3>
               <RecurrenceConsentBox product={p} contactEmail={b.contactEmail} consent={recConsent} onConsent={setRecConsent} />
+              {!b.recurring && (
+                <Notice tone="info" title="Předplatné připravujeme">
+                  Opakované platby právě aktivujeme u platební brány, předplatné proto zatím nejde dokončit. Do té doby můžete koupit jednorázovou analýzu nebo balíček.
+                </Notice>
+              )}
               <div className="flex flex-wrap gap-2">
                 <button
                   className="btn btn-primary"
-                  disabled={!recConsent || busy != null}
+                  disabled={!recConsent || !b.recurring || busy != null}
                   onClick={async () => {
                     setBusy(p.code);
                     setMsg(null);
@@ -275,7 +282,15 @@ export function BillingPanel() {
         })()}
         <p className="mt-3 text-sm text-muted">
           Jednorázovou analýzu můžete koupit i přímo u konkrétního projektu – po zaplacení se odemkne automaticky. Při platbě QR kódem (převodem) se kredit připíše po
-          přijetí platby na účet. Předplatné se hradí jen kartou (opakovaná platba).
+          přijetí platby na účet. Předplatné se hradí jen kartou (opakovaná platba). Odesláním objednávky se zavazujete k platbě podle{" "}
+          <Link className="link" href="/pravni/obchodni-podminky" target="_blank">
+            obchodních podmínek
+          </Link>
+          ; spotřebitel může do 14 dnů{" "}
+          <Link className="link" href={WITHDRAWAL_PATH}>
+            odstoupit od smlouvy
+          </Link>
+          .
         </p>
       </section>
 

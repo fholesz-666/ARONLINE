@@ -19,4 +19,5 @@ export const PUBLIC_PAGES: [string, number, "weekly" | "monthly" | "yearly"][] =
   ["/pravni/obchodni-podminky", 0.2, "yearly"],
   ["/pravni/ochrana-osobnich-udaju", 0.2, "yearly"],
   ["/pravni/reklamace", 0.2, "yearly"],
+  ["/odstoupeni-od-smlouvy", 0.2, "yearly"],
 ];

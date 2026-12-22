@@ -4,6 +4,8 @@ import { FvsolPromo } from "@/components/fvsol";
 import { getPublicProducts, PricingTable } from "@/components/pricing";
 import { PCI_NOTE, recurrenceTerms } from "@/config/recurrence";
 import { paymentsAvailable } from "@/server/payments/service";
+import { getProduct } from "@/server/services/billing";
+import { VV_PRODUCT_CODE } from "@/config/pricing";
 import { getSettings } from "@/server/services/settings";
 
 export const metadata: Metadata = {
@@ -17,6 +19,7 @@ export default async function PricingPage() {
   const products = await getPublicProducts();
   const { operator, texts, bank } = await getSettings();
   const vat = operator.vatPayer;
+  const vv = await getProduct(VV_PRODUCT_CODE).catch(() => null);
   const cardAvailable = paymentsAvailable().available;
   const subs = products.filter((p) => p.type === "SUBSCRIPTION");
   return (
@@ -28,7 +31,38 @@ export default async function PricingPage() {
       </p>
       <div className="mt-8">
         <PricingTable products={products} />
+        {vv?.active && (
+          <p className="mt-3 text-sm text-ink-soft">
+            Protokol o určení vnějších vlivů je zdarma, verze Profi (vlastní logo, bez patičky, DOCX) stojí {(vv.priceHaler / 100).toLocaleString("cs-CZ")} Kč.{" "}
+            <Link className="link" href="/vnejsi-vlivy">
+              Vyplnit protokol
+            </Link>
+          </p>
+        )}
       </div>
+
+      <section className="panel mt-10 p-6" id="jak-objednat">
+        <h2 className="text-xl">Jak objednat</h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-ink-soft">
+          <li>
+            <strong>Jednorázová analýza:</strong> zvolte{" "}
+            <Link className="link" href="/prihlaseni?host=1">
+              Pokračovat jako host
+            </Link>{" "}
+            (nebo se přihlaste), vyplňte údaje o objektu a zobrazte si výsledek. V posledním kroku „Výsledek a dokumentace“ zaplatíte a stáhnete PDF a DOCX.
+          </li>
+          <li>
+            <strong>Balíček a předplatné:</strong>{" "}
+            <Link className="link" href="/registrace?next=/app/predplatne">
+              založte si účet
+            </Link>
+            , potvrďte e-mail a objednejte v sekci Předplatné a kredity.
+          </li>
+          <li>
+            <strong>Dodání:</strong> elektronicky a bez poplatku – po platbě kartou obvykle během několika sekund, po platbě převodem po připsání na účet.
+          </li>
+        </ol>
+      </section>
 
       <div className="mt-10">
         <FvsolPromo context="cenik" />

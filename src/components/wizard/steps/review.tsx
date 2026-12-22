@@ -1,35 +1,8 @@
 "use client";
 
+import { provenanceLabel } from "@/domain/provenance-labels";
 import { Notice, OriginBadge } from "../../ui";
 import { STEPS, stepForPath, type StepProps } from "../wizard";
-
-const PATH_LABELS: [RegExp, string][] = [
-  [/^calc\.structure\.L$/, "Délka objektu L"],
-  [/^calc\.structure\.W$/, "Šířka objektu W"],
-  [/^calc\.structure\.H$/, "Výška objektu H"],
-  [/^calc\.structure\.prominentHeight$/, "Výška vyčnívající části Hp"],
-  [/^calc\.structure\.cd$/, "Součinitel polohy CD"],
-  [/^calc\.structure\.lps$/, "Třída LPS"],
-  [/^calc\.structure\.totalPersons$/, "Celkový počet osob nt"],
-  [/^calc\.lossTypes$/, "Hodnocené druhy ztrát"],
-  [/^calc\.options$/, "Doplňující volby ztrát"],
-  [/^calc\.lightning$/, "Hustota výbojů NG / Td"],
-  [/^calc\.lines\.[^.]+\.peb$/, "SPD na vstupu vedení"],
-  [/^calc\.lines\.[^.]+\.length$/, "Délka vedení LL"],
-  [/^calc\.lines\.[^.]+\.environment$/, "Prostředí podél vedení CE"],
-  [/^calc\.lines\.[^.]+\.adjacent$/, "Sousední budova na konci vedení"],
-  [/^calc\.lines\./, "Údaje o vedení"],
-  [/^calc\.zones\.[^.]+\.systems$/, "Vnitřní systémy zóny"],
-  [/^calc\.zones\[\d+\]\.protection$/, "Ochranná opatření zóny"],
-  [/^calc\.zones\[\d+\]$/, "Parametry zóny (předvolba podle druhu objektu)"],
-];
-
-function labelFor(path: string, lineNames: Map<string, string>) {
-  const hit = PATH_LABELS.find(([re]) => re.test(path));
-  const lineId = path.match(/^calc\.lines\.([^.]+)/)?.[1];
-  const base = hit ? hit[1] : path.replace(/^calc\./, "");
-  return lineId && lineNames.get(lineId) ? `${base} – ${lineNames.get(lineId)}` : base;
-}
 
 export function StepReview({ data, update, issues, go }: StepProps) {
   const lineNames = new Map(((data.calc.lines as { id: string; name: string }[] | undefined) ?? []).map((l) => [l.id, l.name]));
@@ -46,7 +19,7 @@ export function StepReview({ data, update, issues, go }: StepProps) {
                 <button className="link" onClick={() => go(stepForPath(i.path))}>
                   {STEPS.find((s) => s.slug === stepForPath(i.path))?.title}
                 </button>
-                : {i.message} <span className="text-muted">({i.path})</span>
+                : {i.message}
               </li>
             ))}
           </ul>
@@ -90,7 +63,7 @@ export function StepReview({ data, update, issues, go }: StepProps) {
               <tbody>
                 {prov.map(([k, m]) => (
                   <tr key={k} className="border-b border-line-soft last:border-0">
-                    <td className="px-3 py-2">{labelFor(k, lineNames)}</td>
+                    <td className="px-3 py-2">{provenanceLabel(k, lineNames)}</td>
                     <td className="px-3 py-2">
                       <OriginBadge origin={m.origin} confirmed={m.confirmed} source={m.source} />
                     </td>
@@ -103,7 +76,7 @@ export function StepReview({ data, update, issues, go }: StepProps) {
                       <input
                         type="checkbox"
                         className="h-4 w-4"
-                        aria-label={`Potvrdit ${labelFor(k, lineNames)}`}
+                        aria-label={`Potvrdit ${provenanceLabel(k, lineNames)}`}
                         checked={m.confirmed}
                         onChange={(e) => update((d) => (d.provenance[k] = { ...d.provenance[k], confirmed: e.target.checked }))}
                       />

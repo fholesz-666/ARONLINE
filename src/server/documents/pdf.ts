@@ -84,7 +84,7 @@ function blockToPdf(b: Block, accent: string): Content[] {
           })),
         ),
       ];
-      return [{ table: { headerRows: 1, dontBreakRows: true, widths: widthsFrom(b.columns.length, b.widths), body }, layout: gridLayout, margin: [0, 2, 0, 8] }];
+      return [{ table: { headerRows: 1, keepWithHeaderRows: 1, dontBreakRows: true, widths: widthsFrom(b.columns.length, b.widths), body }, layout: gridLayout, margin: [0, 2, 0, 8] }];
     }
     case "keyvalue":
       return [

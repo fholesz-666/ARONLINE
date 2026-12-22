@@ -9,6 +9,7 @@ import type { Ed2Input, LossValueInput } from "@/core/risk/methodologies/csn-en-
 import * as T from "@/core/risk/methodologies/csn-en-62305-2-ed2/tables";
 import { METHODOLOGIES, type MethodologyInfo } from "@/core/risk/registry";
 import { fmtNum, fmtRisk } from "@/core/util/format";
+import { provenanceLabel } from "@/domain/provenance-labels";
 import { DOC_STAGE_LABELS, type FieldMeta, type Identification, type ProcessorData } from "@/domain/project";
 
 export type Block =
@@ -303,7 +304,7 @@ export function buildReport(run: RunRecord): ReportModel {
     blocks.push({
       type: "table",
       columns: ["Vedení", "Druh", "Uložení (CI)", "Typ (CT)", "Prostředí (CE)", "LL [m]", "Stínění (CLD/CLI)", "SPD na vstupu (PEB)"],
-      widths: [14, 8, 10, 12, 13, 9, 20, 14],
+      widths: [14, 8, 9, 11, 12, 12, 20, 14],
       rows: input.lines.map((l) => [
         l.name,
         l.service === "power" ? "silové" : "telekom.",
@@ -379,7 +380,7 @@ export function buildReport(run: RunRecord): ReportModel {
     }
     const zm = k.match(/^calc\.zones\.([^.[]+)\.systems$/);
     if (zm) return `Zóna „${zoneNames.get(zm[1]) ?? zm[1]}“ – vnitřní systémy`;
-    return k.replace(/^calc\./, "");
+    return provenanceLabel(k, lineNames, input.zones.map((z) => `„${z.name}“`));
   };
   if (prov.length) {
     blocks.push({

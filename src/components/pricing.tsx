@@ -35,7 +35,7 @@ export function formatCzk(v: number) {
   return `${v.toLocaleString("cs-CZ", { maximumFractionDigits: 2 })} Kč`;
 }
 
-export function PricingTable({ products, ctaHref = "/registrace" }: { products: PublicProduct[]; ctaHref?: string }) {
+export function PricingTable({ products, ctaHref = "/registrace?next=/app/predplatne" }: { products: PublicProduct[]; ctaHref?: string }) {
   return (
     <div className="grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
       {products.map((p) => (
@@ -57,8 +57,8 @@ export function PricingTable({ products, ctaHref = "/registrace" }: { products: 
               </li>
             ))}
           </ul>
-          <Link href={p.code === "SINGLE" ? "/prihlaseni" : ctaHref} className="btn btn-secondary mt-5">
-            {p.type === "SUBSCRIPTION" ? "Začít s předplatným" : "Začít analýzu"}
+          <Link href={p.code === "SINGLE" ? "/prihlaseni?host=1" : ctaHref} className="btn btn-secondary mt-5">
+            {p.type === "SUBSCRIPTION" ? "Objednat předplatné" : p.code === "SINGLE" ? "Začít analýzu" : "Koupit balíček"}
           </Link>
         </div>
       ))}

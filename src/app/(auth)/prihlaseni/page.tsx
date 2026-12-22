@@ -51,13 +51,22 @@ function LoginForm() {
   );
 }
 
-export default function LoginPage() {
+/** Z ceníku a tlačítek „Spočítat analýzu“ (?host=1) je nahoře nákup bez registrace, jinak přihlášení. */
+function LoginContent() {
+  const guestFirst = useSearchParams().get("host") === "1";
   return (
     <div className="space-y-6">
-      <Suspense>
-        <LoginForm />
-      </Suspense>
-      <GuestStart />
+      {guestFirst && <GuestStart />}
+      <LoginForm />
+      {!guestFirst && <GuestStart />}
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginContent />
+    </Suspense>
   );
 }

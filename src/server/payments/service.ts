@@ -19,7 +19,8 @@ import { getDb, type Tx } from "../db";
 import { RECURRENCE_CONSENT, RECURRENCE_MAX_MONTHS, RECURRENCE_TERMS_VERSION, recurrenceTerms } from "@/config/recurrence";
 import { renderInvoicePdf } from "../documents/invoice-pdf";
 import { VV_PRODUCT_CODE } from "@/config/pricing";
-import { invoices, orders, paymentEvents, payments, subscriptions, users, vvProtocols } from "../db/schema";
+import { creditLedger, invoices, orders, paymentEvents, payments, projects, projectUnlocks, subscriptions, users, vvProtocols } from "../db/schema";
+import { WITHDRAWAL_PATH } from "@/config/legal";
 import { badRequest, conflict, forbidden, notFound } from "../http";
 import { errorMeta, log } from "../log";
 import { mails, sendMail } from "../mail";
@@ -85,6 +86,30 @@ function addMonths(date: Date, months: number): Date {
   d.setUTCMonth(d.getUTCMonth() + months);
   if (d.getUTCDate() < day) d.setUTCDate(0); // konec měsíce
   return d;
+}
+
+/**
+ * Konec dalšího zaplaceného období. Den stržení je pevný (podle první platby): navazuje-li období na kotvu,
+ * počítá se od ní – platba z 31. 1. se tak po únoru vrátí na 31. 3. a neposune se natrvalo na 28.
+ */
+export function nextPeriodEnd(anchor: Date | null, paidFrom: Date, months: number): Date {
+  if (anchor) {
+    for (let k = 1; k <= RECURRENCE_MAX_MONTHS + 1; k++) {
+      const t = addMonths(anchor, k * months).getTime();
+      if (t === paidFrom.getTime()) return addMonths(anchor, (k + 1) * months);
+      if (t > paidFrom.getTime()) break;
+    }
+  }
+  return addMonths(paidFrom, months);
+}
+
+/** Testovací platba (režim sandbox) – nevystavuje se k ní daňový doklad z ostré číselné řady. */
+const isTestCardPayment = (p: { provider: string }) => p.provider === "COMGATE" && getConfig().PAYMENTS_MODE === "sandbox";
+
+/** Lze dokončit objednávku předplatného? (opakované platby musí aktivovat Comgate) */
+export function recurringAvailable(): boolean {
+  const c = getConfig();
+  return paymentsAvailable().available && (c.COMGATE_RECURRING_ENABLED || c.PAYMENTS_MODE === "mock");
 }
 
 export interface CreateOrderInput {
@@ -500,7 +525,14 @@ async function notifyPaid(order: typeof orders.$inferSelect, f: Fulfilment) {
     const nextStep = order.vvProtocolId
       ? "Protokol si stáhněte bez patičky, s logem a ve Wordu přes odkaz, který jste dostali po jeho vytvoření."
       : undefined;
-    const mail = mails.paymentReceived(to, order.number, snap.name, `${(f.amountHaler / 100).toLocaleString("cs-CZ")} Kč`, inv?.number, nextStep);
+    // potvrzení podle § 1837 písm. l) a poučení o odstoupení (text na trvalém nosiči)
+    const withdrawal =
+      order.projectId || order.vvProtocolId
+        ? "Potvrzujeme, že jste před zaplacením požádali o okamžité zpřístupnění digitálního obsahu a vzali na vědomí, že tím u této objednávky zaniká právo odstoupit od smlouvy ve 14denní lhůtě (§ 1837 písm. l) občanského zákoníku). Práva z vadného plnění tím nejsou dotčena."
+        : f.subscriptionActivated || snap.periodMonths == null
+          ? `Jste-li spotřebitel, můžete od smlouvy odstoupit do 14 dnů od jejího uzavření, a to zde: ${getConfig().APP_URL}${WITHDRAWAL_PATH}`
+          : undefined;
+    const mail = mails.paymentReceived(to, order.number, snap.name, `${(f.amountHaler / 100).toLocaleString("cs-CZ")} Kč`, inv?.number, nextStep, withdrawal);
     if (inv) {
       mail.attachments = [{ filename: invoiceFileName(inv), content: await renderInvoicePdf(inv), contentType: "application/pdf" }];
     }
@@ -582,8 +614,8 @@ async function fulfil(tx: Tx, payment: typeof payments.$inferSelect, order: type
       }
     }
     await audit("order.paid", { userId: order.userId, workspaceId: order.workspaceId, meta: { order: order.number } }, tx);
-    const inv = await issueInvoiceTx(tx, { order, payment, paidAt: now });
-    return { invoiceId: inv.id, amountHaler: payment.amountHaler, subscriptionActivated: false };
+    const inv = isTestCardPayment(payment) ? null : await issueInvoiceTx(tx, { order, payment, paidAt: now });
+    return { invoiceId: inv?.id ?? null, amountHaler: payment.amountHaler, subscriptionActivated: false };
   }
 
   // Předplatné
@@ -601,7 +633,7 @@ async function fulfil(tx: Tx, payment: typeof payments.$inferSelect, order: type
   }
   // currentPeriodStart = kotva (aktivace); obnova jen prodlužuje zaplacené období
   const paidFrom = sub.currentPeriodEnd && sub.currentPeriodEnd > now ? sub.currentPeriodEnd : now;
-  const paidTo = addMonths(paidFrom, months);
+  const paidTo = nextPeriodEnd(sub.currentPeriodStart, paidFrom, months);
   await tx
     .update(subscriptions)
     .set({
@@ -618,8 +650,31 @@ async function fulfil(tx: Tx, payment: typeof payments.$inferSelect, order: type
     { userId: order.userId, workspaceId: order.workspaceId, meta: { order: order.number } },
     tx,
   );
-  const inv = await issueInvoiceTx(tx, { order, payment, paidAt: now, period: { from: paidFrom, to: paidTo } });
-  return { invoiceId: inv.id, amountHaler: payment.amountHaler, subscriptionActivated: !payment.isRecurrence };
+  const inv = isTestCardPayment(payment) ? null : await issueInvoiceTx(tx, { order, payment, paidAt: now, period: { from: paidFrom, to: paidTo } });
+  return { invoiceId: inv?.id ?? null, amountHaler: payment.amountHaler, subscriptionActivated: !payment.isRecurrence };
+}
+
+/**
+ * Po vrácení platby za jednorázovou analýzu se dokumentace znovu uzamkne (reklamační řád, čl. 5) a kredit
+ * spotřebovaný odemčením se vyrovná, aby zákazníkovi nezůstal záporný zůstatek a mohl analýzu koupit znovu.
+ */
+async function relockProject(tx: Tx, projectId: string, paymentId: string) {
+  const unlock = await tx.query.projectUnlocks.findFirst({ where: and(eq(projectUnlocks.projectId, projectId), eq(projectUnlocks.source, "CREDIT")) });
+  if (!unlock) return;
+  await tx.delete(projectUnlocks).where(eq(projectUnlocks.id, unlock.id));
+  if (unlock.ledgerEntryId) {
+    // uvolnění klíče „unlock:<projekt>“ pro případné nové odemčení
+    await tx.update(creditLedger).set({ idempotencyKey: `unlock:${projectId}:refunded:${paymentId}` }).where(eq(creditLedger.id, unlock.ledgerEntryId));
+    await grantCredits(tx, {
+      workspaceId: unlock.workspaceId,
+      amount: 1,
+      key: `relock:${paymentId}`,
+      paymentId,
+      reason: "ADJUSTMENT",
+      note: "Zrušení odemčení po vrácení platby",
+    });
+  }
+  await tx.update(projects).set({ objectLockedAt: null }).where(eq(projects.id, projectId));
 }
 
 async function handleRefund(tx: Tx, payment: typeof payments.$inferSelect, order: typeof orders.$inferSelect, state: string) {
@@ -641,6 +696,7 @@ async function handleRefund(tx: Tx, payment: typeof payments.$inferSelect, order
       reason: "REFUND",
       note: "Vrácení platby",
     });
+    if (order.projectId) await relockProject(tx, order.projectId, payment.id);
   }
   if (snap.type === "SUBSCRIPTION") {
     await tx

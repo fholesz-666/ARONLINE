@@ -113,6 +113,9 @@ export async function SiteFooter() {
           <Link className="link" href="/pravni/reklamace">
             Reklamace a řešení chyb
           </Link>
+          <Link className="link" href="/odstoupeni-od-smlouvy">
+            Odstoupit od smlouvy
+          </Link>
         </nav>
         <nav className="flex flex-col gap-1.5" aria-label="Průvodce">
           <Link className="link" href="/analyza-rizika-lps">

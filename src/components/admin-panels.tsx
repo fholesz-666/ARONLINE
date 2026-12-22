@@ -416,7 +416,7 @@ export function AdminOrders() {
       action === "confirm"
         ? `Potvrdit přijetí ${czk(o.amountHaler)} (VS ${o.variableSymbol}) k ${new Date(paidAt).toLocaleDateString("cs-CZ")}? Připíše se kredit, odemkne analýza a odešle doklad.`
         : action === "refund"
-          ? `Vrátit zákazníkovi ${czk(o.amountHaler)} za objednávku ${o.number} na kartu přes Comgate? Odeberou se kredity / ukončí předplatné. Akci nelze vzít zpět.`
+          ? `Vrátit zákazníkovi ${czk(o.amountHaler)} za objednávku ${o.number} na kartu přes Comgate? Odeberou se kredity a uzamkne analýza / ukončí předplatné. Akci nelze vzít zpět.`
           : `Zrušit objednávku ${o.number}?`;
     if (!window.confirm(text)) return;
     try {

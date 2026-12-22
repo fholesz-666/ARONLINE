@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { GuestStart } from "@/components/guest";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Checkbox, Notice, TextInput } from "@/components/ui";
 import { api, ApiError, fieldErrors } from "@/lib/api";
 
@@ -16,6 +16,11 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [loginHref, setLoginHref] = useState("/prihlaseni");
+  useEffect(() => {
+    const next = new URLSearchParams(window.location.search).get("next");
+    if (next && next.startsWith("/") && !next.startsWith("//")) setLoginHref(`/prihlaseni?next=${encodeURIComponent(next)}`);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -105,7 +110,7 @@ export default function RegisterPage() {
         </button>
         <p className="text-sm">
           Už máte účet?{" "}
-          <Link className="link" href="/prihlaseni">
+          <Link className="link" href={loginHref}>
             Přihlaste se
           </Link>
         </p>

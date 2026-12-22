@@ -118,7 +118,7 @@ export default async function HomePage() {
             <h1 className="type-wide mt-4 text-[2.1rem] leading-[1.06] font-extrabold text-white sm:text-[3.2rem]">{texts.homeTitle}</h1>
             <p className="mt-5 max-w-[60ch] text-lg text-[#c9d3de]">{texts.homeLead}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/prihlaseni" className="btn bg-signal px-6 py-3 text-base font-extrabold text-ink hover:bg-[#ffc824]">
+              <Link href="/prihlaseni?host=1" className="btn bg-signal px-6 py-3 text-base font-extrabold text-ink hover:bg-[#ffc824]">
                 {single ? `Spočítat analýzu – ${single.priceCzk} Kč` : "Spočítat analýzu"}
               </Link>
               <Link href="/registrace" className="btn border border-[#8fa0b8] px-6 py-3 text-base text-white hover:border-white">

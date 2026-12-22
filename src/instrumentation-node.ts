@@ -19,9 +19,9 @@ export async function runStartupTasks() {
     await seedProducts(false);
     console.log(JSON.stringify({ level: "info", event: "startup_migrations_done" }));
     // úklid nedokončených účtů hostů – při startu a pak jednou denně
-    const { purgeStaleGuests } = await import("./server/services/auth");
+    const { purgeSecurityLogs, purgeStaleGuests } = await import("./server/services/auth");
     const purge = () =>
-      purgeStaleGuests().catch((err) =>
+      Promise.all([purgeStaleGuests(), purgeSecurityLogs()]).catch((err) =>
         console.error(JSON.stringify({ level: "error", event: "guest_purge_failed", message: err instanceof Error ? err.message : String(err) })),
       );
     void purge();

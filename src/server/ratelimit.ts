@@ -21,6 +21,7 @@ export const LIMITS = {
   payment: { max: 20, windowSec: 60 * 60 },
   export: { max: 60, windowSec: 60 * 60 },
   calc: { max: 120, windowSec: 60 * 60 },
+  withdrawal: { max: 5, windowSec: 60 * 60 },
   notify: { max: 300, windowSec: 60 },
   vvCreate: { max: 30, windowSec: 60 * 60 },
   vvRead: { max: 300, windowSec: 60 * 60 },

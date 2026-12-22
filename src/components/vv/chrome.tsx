@@ -117,6 +117,9 @@ export function VvFooter() {
           <Link className="vv-link" href="/pravni/ochrana-osobnich-udaju">
             Ochrana osobních údajů
           </Link>
+          <Link className="vv-link" href="/odstoupeni-od-smlouvy">
+            Odstoupit od smlouvy
+          </Link>
           <p className="mt-2 text-xs text-muted">Vnější vlivy určuje komise. Služba poskytuje formulář a vzhled protokolu.</p>
         </div>
       </div>

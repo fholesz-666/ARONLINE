@@ -36,8 +36,8 @@ const FAQ: [string, string][] = [
     "V PDF a v editovatelném DOCX (Word) s vaším razítkem, logem, tabulkami výsledků a úplnou stopou výpočtu s odkazy na tabulky a rovnice normy.",
   ],
   [
-    "Liší se výsledek od programu Prozik nebo DEHNrisk?",
-    "Základní výpočet je stejný. Programy se mohou lišit v interpretaci některých bodů normy a v přepočtu bouřkových dnů na hustotu úderů. Rozdíly a jejich důvody popisujeme na stránce Metodika.",
+    "Liší se výsledek od jiných programů, například Prozik?",
+    "Při stejných vstupech by výsledky podle téže normy měly vyjít srovnatelně. V porovnání s protokolem programu Prozik se riziko R1 lišilo o 0,2 %. Programy se mohou lišit v přepočtu bouřkových dnů na hustotu úderů a v několika bodech normy – důvody popisujeme na stránce Metodika.",
   ],
   [
     "Potřebuji kromě analýzy i projekt hromosvodu?",
@@ -65,7 +65,7 @@ export default function FaqPage() {
         ))}
       </div>
       <div className="mt-10 flex flex-wrap gap-3">
-        <Link href="/prihlaseni" className="btn btn-primary">
+        <Link href="/prihlaseni?host=1" className="btn btn-primary">
           Začít analýzu
         </Link>
         <Link href="/analyza-rizika-lps" className="btn btn-secondary">

@@ -108,7 +108,7 @@ export function StepResults({ project, issues, go, saveNow, onUnlocked }: StepPr
         <ul className="list-disc pl-5 text-sm">
           {calcIssues.map((i) => (
             <li key={i.path + i.message}>
-              {i.message} ({i.path})
+              {STEPS.find((s) => s.slug === stepForPath(i.path))?.title}: {i.message}
             </li>
           ))}
         </ul>

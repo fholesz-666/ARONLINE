@@ -19,7 +19,7 @@ export default function FveRiskPage() {
         posouzení ochrany před bleskem a přepětím.
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/prihlaseni" className="btn btn-primary">
+        <Link href="/prihlaseni?host=1" className="btn btn-primary">
           Spočítat analýzu pro FVE
         </Link>
         <a className="btn btn-secondary" href="https://fvsol.cz/?utm_source=aronline&utm_medium=web&utm_campaign=fve-landing" rel="noopener">

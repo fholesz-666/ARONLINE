@@ -152,6 +152,10 @@ test("host z ceníku, odstoupení od smlouvy a právní stránky", async ({ page
   await page.getByRole("button", { name: "Pokračovat jako host" }).click();
   await expect(page).toHaveURL(/\/app$/);
   await shot(page, "20-host");
+  // host nesmí v sekci Předplatné a kredity narazit na platbu, kterou server odmítne
+  await page.goto("/app/predplatne");
+  await expect(page.getByRole("link", { name: "Přejít k analýzám" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Zaplatit/ })).toHaveCount(0);
 
   await page.goto("/odstoupeni-od-smlouvy?objednavka=AR20261222-000001");
   await page.getByLabel("Jméno a příjmení").fill("Jana Nováková");

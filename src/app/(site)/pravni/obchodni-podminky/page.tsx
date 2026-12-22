@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LIABILITY_CONFIRMATION } from "@/config/liability";
 import { FvsolPromo } from "@/components/fvsol";
-import { LegalDraftNotice, Operator } from "@/components/legal";
+import { Operator } from "@/components/legal";
 import { COMGATE_NOTE, PCI_NOTE, RECURRENCE_MAX_MONTHS } from "@/config/recurrence";
 import { getSettings } from "@/server/services/settings";
 
@@ -16,7 +16,6 @@ export default async function TermsPage() {
   return (
     <article className="prose-legal mx-auto max-w-3xl px-4 py-12">
       <h1 className="text-3xl">Obchodní podmínky služby ARONLINE</h1>
-      <LegalDraftNotice />
       <p className="mt-4 text-sm text-muted">Verze: {process.env.TERMS_VERSION ?? "2026-10-návrh"}</p>
 
       <h2>1. Provozovatel a předmět služby</h2>

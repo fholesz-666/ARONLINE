@@ -102,3 +102,7 @@ Ceny jsou v `src/config/pricing.ts` (výchozí hodnoty) a v databázi (tabulka `
 ## Licence a data
 
 Geodata © ČÚZK, licence CC BY 4.0. Normy ČSN nejsou součástí repozitáře.
+
+## Ukázka na úvodní stránce
+
+Letecký snímek, srovnání variant a ukázková dokumentace (`public/ukazka`) vycházejí ze zadání v `src/config/sample.ts`. Čísla hlídá test `src/core/risk/__tests__/variants.test.ts`. Po změně výpočtu nebo vzhledu dokumentu spusťte `npx tsx scripts/web-sample.ts`; náhledy stran `strana-1.webp` a `strana-2.webp` se dělají z vygenerovaného PDF. Ortofoto a výšky © ČÚZK (CC BY 4.0).

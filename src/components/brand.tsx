@@ -21,7 +21,7 @@ export function Brand({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="flex items-center gap-2.5 no-underline" aria-label="ARONLINE – úvod">
       <BrandMark className="h-9 w-9" />
-      <span className="type-wide text-[1.05rem] font-bold tracking-wide text-ink">ARONLINE</span>
+      <span className="type-wide text-[1.05rem] font-bold tracking-wide text-white">ARONLINE</span>
     </Link>
   );
 }

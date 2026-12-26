@@ -11,11 +11,11 @@ export async function VvAccountLink() {
     loggedIn = false;
   }
   return loggedIn ? (
-    <Link href="/vnejsi-vlivy/moje" className="vv-btn vv-btn-ghost hidden sm:inline-flex">
+    <Link href="/vnejsi-vlivy/moje" className="vv-btn vv-nav hidden sm:inline-flex">
       Moje protokoly
     </Link>
   ) : (
-    <Link href="/prihlaseni?next=/vnejsi-vlivy/moje" className="vv-btn vv-btn-ghost hidden sm:inline-flex">
+    <Link href="/prihlaseni?next=/vnejsi-vlivy/moje" className="vv-btn vv-nav hidden sm:inline-flex">
       Přihlásit
     </Link>
   );

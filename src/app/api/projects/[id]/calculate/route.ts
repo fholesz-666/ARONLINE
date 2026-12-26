@@ -1,4 +1,6 @@
 import type { Ed2CalculationResult } from "@/core/risk/methodologies/csn-en-62305-2-ed2";
+import { compareVariants } from "@/core/risk/methodologies/csn-en-62305-2-ed2/compare-variants";
+import type { Ed2Input } from "@/core/risk/methodologies/csn-en-62305-2-ed2/schema";
 import { requireMember } from "@/server/auth/session";
 import { handler, json } from "@/server/http";
 import { enforce, LIMITS } from "@/server/ratelimit";
@@ -20,5 +22,5 @@ export const POST = handler(async (_req: Request, ctx: Ctx) => {
     );
   }
   const unlocked = (await getUnlock(id)) != null;
-  return json({ ok: true, runId: r.runId, createdAt: r.createdAt, view: resultView(r.result as Ed2CalculationResult, unlocked) });
+  return json({ ok: true, runId: r.runId, createdAt: r.createdAt, view: resultView(r.result as Ed2CalculationResult, unlocked, compareVariants(r.input as Ed2Input)) });
 });

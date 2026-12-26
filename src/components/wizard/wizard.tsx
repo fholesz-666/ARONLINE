@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { zEd2Input } from "@/core/risk/methodologies/csn-en-62305-2-ed2/schema";
 import { Notice, Spinner } from "../ui";
+import { RiskBar } from "./risk-bar";
 import { StepIdentification } from "./steps/identification";
 import { StepLightning } from "./steps/lightning";
 import { StepLines } from "./steps/lines";
@@ -17,17 +18,26 @@ import { StepZones } from "./steps/zones";
 import { useProject, type SaveState } from "./use-project";
 
 export const STEPS = [
-  { slug: "identifikace", title: "Identifikace a razítko" },
   { slug: "objekt", title: "Objekt" },
   { slug: "okoli", title: "Okolí" },
   { slug: "blesky", title: "Bouřková činnost" },
   { slug: "vedeni", title: "Přívodní vedení" },
   { slug: "zony", title: "Zóny a ztráty" },
   { slug: "opatreni", title: "Ochranná opatření" },
+  { slug: "identifikace", title: "Identifikace a razítko" },
   { slug: "kontrola", title: "Kontrola údajů" },
   { slug: "vysledky", title: "Výsledek a dokumentace" },
 ] as const;
 export type StepSlug = (typeof STEPS)[number]["slug"];
+
+/** Pět kroků, které vidí projektant; některé mají dvě části. */
+const GROUPS: { title: string; steps: StepSlug[] }[] = [
+  { title: "Objekt a okolí", steps: ["objekt", "okoli"] },
+  { title: "Blesky a vedení", steps: ["blesky", "vedeni"] },
+  { title: "Zóny a opatření", steps: ["zony", "opatreni"] },
+  { title: "Razítko a kontrola", steps: ["identifikace", "kontrola"] },
+  { title: "Výsledek a dokument", steps: ["vysledky"] },
+];
 
 /** Přiřazení chyby validace ke kroku průvodce podle cesty ve vstupu. */
 export function stepForPath(path: string): StepSlug {
@@ -59,7 +69,7 @@ function SaveIndicator({ state, error, onReload }: { state: SaveState; error: st
 export function ProjectWizard({ id }: { id: string }) {
   const router = useRouter();
   const sp = useSearchParams();
-  const slug = (STEPS.find((s) => s.slug === sp.get("krok"))?.slug ?? "identifikace") as StepSlug;
+  const slug = (STEPS.find((s) => s.slug === sp.get("krok"))?.slug ?? "objekt") as StepSlug;
   const p = useProject(id);
   const { data, project } = p;
 
@@ -91,70 +101,96 @@ export function ProjectWizard({ id }: { id: string }) {
   };
   const stepProps = { data, update: p.update, project, issues, go };
 
+  const group = GROUPS.find((g) => g.steps.includes(slug))!;
+  const title = (x: StepSlug) => STEPS.find((t) => t.slug === x)!.title;
+  /** Počet chybějících údajů (nebo nepotvrzených u kontroly). */
+  const badge = (x: StepSlug): { n: number; kind: "missing" | "confirm" } | null => {
+    if (x === "vysledky") return null;
+    if (x === "kontrola") return unconfirmed > 0 ? { n: unconfirmed, kind: "confirm" } : null;
+    const n = issuesByStep.get(x) ?? 0;
+    return n > 0 ? { n, kind: "missing" } : null;
+  };
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <div>
-          <Link href="/app" className="link text-sm">
-            Analýzy
-          </Link>
-          <h1 className="mt-1 text-2xl">{data.identification.projectName || project.name}</h1>
-        </div>
-        <div className="flex items-center gap-3">
-          <SaveIndicator state={p.saveState} error={p.saveError} onReload={p.reload} />
-          <Link href={`/app/projekty/${id}/historie`} className="btn btn-ghost px-2.5 py-1.5 text-sm">
-            Historie
-          </Link>
+    <>
+      <div className="bg-ink text-white">
+        <div className="mx-auto max-w-7xl px-4">
+          <nav aria-label="Kroky analýzy">
+            <ol className="flex gap-1 overflow-x-auto pt-2 pb-3">
+              {GROUPS.map((g, i) => {
+                const active = g === group;
+                const missing = g.steps.reduce((sum, x) => sum + (badge(x)?.kind === "missing" ? badge(x)!.n : 0), 0);
+                return (
+                  <li key={g.title} className="shrink-0">
+                    <button
+                      onClick={() => go(g.steps[0])}
+                      aria-current={active ? "step" : undefined}
+                      className={`flex min-h-11 items-center gap-2 rounded-sm px-3.5 py-2 text-[0.95rem] ${active ? "bg-signal font-bold text-ink" : "bg-white/10 text-white hover:bg-white/20"}`}
+                    >
+                      <span>
+                        {i + 1}. {g.title}
+                      </span>
+                      {missing > 0 && (
+                        <span className="rounded-full bg-white px-1.5 text-xs font-bold text-bad" title={`${missing} chybějících nebo chybných údajů`}>
+                          {missing}
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
         </div>
       </div>
-      {project.objectLockedAt && (
-        <div className="mt-4">
-          <Notice tone="info">Analýza je odemčená. Výpočet můžete upravovat a dokumentaci stahovat znovu, adresu a polohu objektu už nelze změnit.</Notice>
+      <div className={slug === "vysledky" ? "" : "mx-auto max-w-7xl px-4 pt-5 pb-8"}>
+        <div className={`flex flex-wrap items-center justify-between gap-3 ${slug === "vysledky" ? "mx-auto max-w-7xl px-4 py-3" : "pb-4"}`}>
+          <p className="min-w-0 text-[0.95rem]">
+            <Link href="/app" className="link">
+              Analýzy
+            </Link>
+            <span className="text-muted"> / </span>
+            <span className="font-semibold">{data.identification.projectName || project.name}</span>
+          </p>
+          <div className="flex items-center gap-3">
+            <SaveIndicator state={p.saveState} error={p.saveError} onReload={p.reload} />
+            <Link href={`/app/projekty/${id}/historie`} className="link text-sm">
+              Historie
+            </Link>
+          </div>
         </div>
-      )}
-
-      {/* minmax(0,…): vodorovný seznam kroků na mobilu nesmí roztáhnout stránku do šířky */}
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <nav aria-label="Kroky analýzy" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
-          <ol className="flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible lg:pb-0">
-            {STEPS.map((s, i) => {
-              const n = issuesByStep.get(s.slug) ?? 0;
-              const active = s.slug === slug;
-              return (
-                <li key={s.slug} className="shrink-0">
+        {project.objectLockedAt && slug !== "vysledky" && (
+          <div className="mb-4">
+            <Notice tone="info">Analýza je odemčená. Výpočet můžete upravovat a dokumentaci stahovat znovu, adresu a polohu objektu už nelze změnit.</Notice>
+          </div>
+        )}
+        <section aria-labelledby="step-title" className="min-w-0">
+          {group.steps.length > 1 && (
+            <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label={group.title}>
+              {group.steps.map((x) => {
+                const b = badge(x);
+                return (
                   <button
-                    onClick={() => go(s.slug)}
-                    aria-current={active ? "step" : undefined}
-                    className={`flex w-full items-center gap-2.5 rounded-sm px-2.5 py-2 text-left text-sm ${active ? "bg-ink text-white" : "text-ink hover:bg-line-soft"}`}
+                    key={x}
+                    onClick={() => go(x)}
+                    aria-current={x === slug ? "true" : undefined}
+                    className={`flex min-h-11 items-center gap-2 rounded-sm border px-4 text-[0.95rem] font-semibold ${x === slug ? "border-ink bg-ink text-white" : "border-[#8fa1ba] bg-sheet hover:border-ink"}`}
                   >
-                    <span
-                      className={`type-wide flex h-6 w-6 shrink-0 items-center justify-center border text-xs font-bold ${active ? "border-signal bg-signal text-ink" : "border-line bg-sheet"}`}
-                    >
-                      {i + 1}
-                    </span>
-                    <span className="whitespace-nowrap lg:whitespace-normal">{s.title}</span>
-                    {n > 0 && s.slug !== "kontrola" && s.slug !== "vysledky" && (
-                      <span className={`ml-auto rounded-full px-1.5 text-xs ${active ? "bg-white/20" : "bg-bad-soft text-bad"}`} title={`${n} chybějících nebo chybných údajů`}>
-                        {n}
-                      </span>
-                    )}
-                    {s.slug === "kontrola" && unconfirmed > 0 && (
-                      <span className={`ml-auto rounded-full px-1.5 text-xs ${active ? "bg-white/20" : "bg-signal-soft text-preset"}`} title="Nepotvrzené údaje">
-                        {unconfirmed}
+                    {title(x)}
+                    {b && (
+                      <span className={`rounded-full px-1.5 text-xs ${b.kind === "missing" ? "bg-bad-soft text-bad" : "bg-signal-soft text-preset"}`} title={b.kind === "missing" ? "Chybějící údaje" : "Nepotvrzené údaje"}>
+                        {b.n}
                       </span>
                     )}
                   </button>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
-
-        <section aria-labelledby="step-title" className="min-w-0">
-          <h2 id="step-title" className="text-xl">
+                );
+              })}
+            </div>
+          )}
+          <h1 id="step-title" className={slug === "vysledky" ? "sr-only" : "text-[1.7rem]"}>
             {STEPS[idx].title}
-          </h2>
-          <div className="mt-5">
+          </h1>
+          <div className={slug === "vysledky" ? "" : "mt-5"}>
             {slug === "identifikace" && <StepIdentification {...stepProps} />}
             {slug === "objekt" && <StepObject {...stepProps} />}
             {slug === "okoli" && <StepSurroundings {...stepProps} />}
@@ -165,24 +201,21 @@ export function ProjectWizard({ id }: { id: string }) {
             {slug === "kontrola" && <StepReview {...stepProps} />}
             {slug === "vysledky" && <StepResults {...stepProps} saveNow={p.saveNow} onUnlocked={() => p.reload()} />}
           </div>
-          {/* na mobilu zůstává navigace mezi kroky stále po ruce u spodního okraje */}
-          <div className="sticky bottom-0 z-10 -mx-4 mt-8 flex justify-between gap-2 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur-sm lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:pt-4 lg:pb-0 lg:backdrop-blur-none">
-            {idx > 0 ? (
-              <button className="btn btn-secondary" onClick={() => go(STEPS[idx - 1].slug)}>
-                Zpět
-              </button>
-            ) : (
-              <span />
-            )}
-            {idx < STEPS.length - 1 && (
-              <button className="btn btn-primary min-w-0 truncate" onClick={() => go(STEPS[idx + 1].slug)}>
-                <span className="truncate">Pokračovat: {STEPS[idx + 1].title}</span>
-              </button>
-            )}
-          </div>
         </section>
       </div>
-    </div>
+      {slug !== "vysledky" && (
+        <RiskBar data={data} issueCount={issues.length}>
+          {idx > 0 && (
+            <button className="btn border-white/60 px-3 text-white hover:border-white" onClick={() => go(STEPS[idx - 1].slug)}>
+              Zpět
+            </button>
+          )}
+          <button className="btn btn-primary min-w-0" onClick={() => go(STEPS[idx + 1].slug)}>
+            <span className="truncate">Pokračovat: {STEPS[idx + 1].title}</span>
+          </button>
+        </RiskBar>
+      )}
+    </>
   );
 }
 

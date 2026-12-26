@@ -14,13 +14,14 @@ export async function SiteHeader() {
   }
   const { texts } = await getSettings();
   return (
-    <header className="border-b border-line bg-sheet">
+    <header className="bg-ink text-white">
       {texts.announcement && (
         <div className="border-b border-signal bg-signal-soft">
-          <p className="mx-auto max-w-6xl px-4 py-2 text-sm">{texts.announcement}</p>
+          <p className="mx-auto max-w-6xl px-4 py-2 text-sm text-ink">{texts.announcement}</p>
         </div>
       )}
-      <div className="bg-ink text-white">
+      {texts.topBar && (
+      <div className="border-b border-white/15">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-1.5 text-xs">
           <span>{texts.topBar}</span>
           <a className="font-semibold text-white underline underline-offset-2" href="https://fvsol.cz/?utm_source=aronline&utm_medium=web&utm_campaign=lista" rel="noopener">
@@ -28,19 +29,20 @@ export async function SiteHeader() {
           </a>
         </div>
       </div>
+      )}
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-4">
         <Brand />
         <nav className="flex items-center gap-1 text-sm sm:text-[0.9375rem]" aria-label="Hlavní navigace">
-          <Link href="/cenik" className="btn btn-ghost hidden sm:inline-flex">
+          <Link href="/cenik" className="btn nav-link hidden sm:inline-flex">
             Ceník
           </Link>
-          <Link href="/metodika" className="btn btn-ghost hidden sm:inline-flex">
+          <Link href="/metodika" className="btn nav-link hidden sm:inline-flex">
             Metodika
           </Link>
-          <Link href="/vnejsi-vlivy" className="btn btn-ghost hidden lg:inline-flex">
+          <Link href="/vnejsi-vlivy" className="btn nav-link hidden lg:inline-flex">
             Vnější vlivy
           </Link>
-          <a href="https://fvsol.cz/?utm_source=aronline&utm_medium=web&utm_campaign=menu" rel="noopener" className="btn btn-ghost hidden md:inline-flex">
+          <a href="https://fvsol.cz/?utm_source=aronline&utm_medium=web&utm_campaign=menu" rel="noopener" className="btn nav-link hidden md:inline-flex">
             Projekce FVE a LPS
           </a>
           {loggedIn ? (
@@ -49,7 +51,7 @@ export async function SiteHeader() {
             </Link>
           ) : (
             <>
-              <Link href="/prihlaseni" className="btn btn-ghost gap-0 px-1.5 text-sm sm:px-4 sm:text-[0.9375rem]">
+              <Link href="/prihlaseni" className="btn nav-link gap-0 px-1.5 text-sm sm:px-4 sm:text-[0.9375rem]">
                 Přihlásit<span className="hidden sm:inline">&nbsp;se</span>
               </Link>
               <Link href="/registrace" className="btn btn-primary px-2.5 text-sm sm:px-4 sm:text-[0.9375rem]">
@@ -66,7 +68,7 @@ export async function SiteHeader() {
 export async function SiteFooter() {
   const { operator, texts } = await getSettings();
   return (
-    <footer className="mt-16 border-t border-line bg-sheet">
+    <footer className="mt-16 border-t-4 border-signal bg-sheet">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-ink-soft md:grid-cols-4">
         <div>
           <p className="type-wide font-semibold text-ink">ARONLINE</p>

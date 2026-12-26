@@ -172,7 +172,7 @@ export function StepSurroundings({ data, update, issues, go }: StepProps) {
               routes={routes}
             />
             <p className="mt-1.5 text-xs text-muted">
-              Modře objekt, čísla = nejbližší budovy, zeleně budovy propojené vedením, čárkovaně okruh 3H{H ? ` (${fmtNum(3 * H)} m)` : ""}. © ČÚZK
+              Žlutě objekt, modře a s číslem nejbližší budovy, zeleně budovy propojené vedením, čárkovaně okruh 3H{H ? ` (${fmtNum(3 * H)} m)` : ""}. © ČÚZK
             </p>
           </div>
 

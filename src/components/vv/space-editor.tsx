@@ -68,10 +68,10 @@ export function SpaceEditor({
   const amAbnormal = ev.abnormal.filter((r) => r.influence.group).length;
 
   return (
-    <div className="vv-card overflow-hidden">
+    <div className={`vv-card overflow-hidden border-l-8 ${ev.normal ? "border-l-ok" : "border-l-bad"}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={onToggle} aria-expanded={open}>
-          <span className="vv-step-num shrink-0 border-[var(--vv-accent)] text-[var(--vv-accent-strong)]">{index + 1}</span>
+          <span className="vv-num shrink-0">{index + 1}</span>
           <span className="min-w-0">
             <span className="block truncate font-semibold">{space.name || "Nový prostor"}</span>
             <span className="text-xs text-muted">{preset?.label ?? "vlastní nastavení"}</span>
@@ -127,7 +127,7 @@ export function SpaceEditor({
               <p className="field-help">Změna typu přepíše hodnoty vlivů výchozími pro daný prostor.</p>
             </div>
           </div>
-          {preset?.note && <p className="mt-2 text-sm text-ink-soft">ℹ️ {preset.note}</p>}
+          {preset?.note && <p className="mt-2 text-sm text-ink-soft">{preset.note}</p>}
 
           {sections.map(({ sec, main, am }) => (
             <div key={sec} className="mt-4">

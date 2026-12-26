@@ -29,7 +29,7 @@ export function AppNav({ isAdmin, isGuest = false }: { isAdmin: boolean; isGuest
             key={i.href}
             href={i.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-sm px-2.5 py-1.5 no-underline ${active ? "bg-ink text-white" : "text-ink-soft hover:bg-line-soft hover:text-ink"}`}
+            className={`rounded-sm px-2.5 py-1.5 no-underline ${active ? "bg-signal font-bold text-ink" : "text-white hover:bg-white/10"}`}
           >
             {i.label}
           </Link>
@@ -43,7 +43,7 @@ export function LogoutButton() {
   const router = useRouter();
   return (
     <button
-      className="btn btn-ghost px-2 py-1 text-sm"
+      className="btn nav-link px-2 py-1 text-sm"
       onClick={async () => {
         await api("/api/auth/logout", { body: {} }).catch(() => null);
         router.push("/");

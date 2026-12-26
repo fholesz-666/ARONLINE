@@ -37,31 +37,29 @@ export function formatCzk(v: number) {
 
 export function PricingTable({ products, ctaHref = "/registrace?next=/app/predplatne" }: { products: PublicProduct[]; ctaHref?: string }) {
   return (
-    <div className="grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
-      {products.map((p) => (
-        <div key={p.code} className="flex flex-col bg-sheet p-5">
-          <h3 className="text-lg">{p.name}</h3>
-          <p className="mt-3">
-            <span className="type-wide text-3xl font-bold">{formatCzk(p.priceCzk)}</span>
-            {p.type === "SUBSCRIPTION" && <span className="text-muted"> / měsíc</span>}
-          </p>
-          <p className="mt-2 text-sm text-ink-soft">{p.description}</p>
-          <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted">
-            {p.code === "SINGLE" ? "Bez registrace – jako host" : "Vyžaduje registraci"}
-          </p>
-          <ul className="mt-4 flex-1 space-y-1.5 text-sm">
-            {p.features.map((f) => (
-              <li key={f} className="flex gap-2">
-                <span aria-hidden="true" className="mt-[0.45rem] h-1.5 w-1.5 shrink-0 bg-signal" />
-                {f}
-              </li>
-            ))}
-          </ul>
-          <Link href={p.code === "SINGLE" ? "/prihlaseni?host=1" : ctaHref} className="btn btn-secondary mt-5">
-            {p.type === "SUBSCRIPTION" ? "Objednat předplatné" : p.code === "SINGLE" ? "Začít analýzu" : "Koupit balíček"}
-          </Link>
-        </div>
-      ))}
+    <div className="grid overflow-hidden rounded-md sm:grid-cols-2 lg:grid-cols-4">
+      {products.map((p, i) => {
+        const main = p.code === "SINGLE";
+        return (
+          <div key={p.code} className={`flex flex-col p-6 ${main ? "bg-auto text-white" : i % 2 ? "bg-auto-soft" : "bg-[#eaf1fa]"}`}>
+            <h3 className="text-lg">{p.name}</h3>
+            <p className="mt-2 whitespace-nowrap">
+              <span className="text-[2rem] font-bold">{formatCzk(p.priceCzk)}</span>
+              {p.type === "SUBSCRIPTION" && <span> / měsíc</span>}
+            </p>
+            <p className="mt-2 text-[0.95rem]">{p.description}</p>
+            <p className="mt-2 text-sm font-semibold">{main ? "Bez registrace – jako host" : "Vyžaduje registraci"}</p>
+            <ul className="mt-4 flex-1 list-disc space-y-1.5 pl-5 text-[0.95rem]">
+              {p.features.map((f) => (
+                <li key={f}>{f}</li>
+              ))}
+            </ul>
+            <Link href={main ? "/prihlaseni?host=1" : ctaHref} className={`btn mt-6 ${main ? "btn-primary" : "btn-dark"}`}>
+              {p.type === "SUBSCRIPTION" ? "Objednat předplatné" : main ? "Začít analýzu" : "Koupit balíček"}
+            </Link>
+          </div>
+        );
+      })}
     </div>
   );
 }

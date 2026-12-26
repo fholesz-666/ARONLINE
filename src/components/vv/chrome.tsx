@@ -53,23 +53,23 @@ export function VvMark({ className = "h-8 w-8", detailed = false }: { className?
 
 export function VvHeader({ account }: { account?: React.ReactNode }) {
   return (
-    <header className="border-b border-[var(--vv-line)] bg-white/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+    <header className="bg-[var(--vv-deep)] text-white">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/vnejsi-vlivy" className="flex items-center gap-2.5 no-underline" aria-label="VV online – úvod">
           <VvMark className="h-9 w-9" />
           <span className="leading-tight">
-            <span className="block text-[1.05rem] font-bold text-[var(--vv-accent-strong)]">VV online</span>
-            <span className="block text-xs text-muted">Protokol o určení vnějších vlivů</span>
+            <span className="block text-[1.05rem] font-bold text-white">VV online</span>
+            <span className="hidden text-xs text-[#c9ebe5] sm:block">Protokol o určení vnějších vlivů</span>
           </span>
         </Link>
         <nav className="flex items-center gap-1 text-sm" aria-label="Navigace VV online">
-          <Link href="/vnejsi-vlivy#jak-to-funguje" className="vv-btn vv-btn-ghost hidden sm:inline-flex">
+          <Link href="/vnejsi-vlivy#jak-to-funguje" className="vv-btn vv-nav hidden sm:inline-flex">
             Jak to funguje
           </Link>
-          <Link href="/" className="vv-btn vv-btn-ghost hidden md:inline-flex">
+          <Link href="/" className="vv-btn vv-nav hidden md:inline-flex">
             Analýza rizika LPS
           </Link>
-          <a href={fvsolUrl("menu")} rel="noopener" className="vv-btn vv-btn-ghost hidden lg:inline-flex">
+          <a href={fvsolUrl("menu")} rel="noopener" className="vv-btn vv-nav hidden lg:inline-flex">
             Projekce FVE – fvsol.cz
           </a>
           {account}
@@ -84,7 +84,7 @@ export function VvHeader({ account }: { account?: React.ReactNode }) {
 
 export function VvFooter() {
   return (
-    <footer className="mt-16 border-t border-[var(--vv-line)] bg-white">
+    <footer className="mt-16 border-t-4 border-[var(--color-signal)] bg-white">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-ink-soft md:grid-cols-3">
         <div>
           <p className="font-bold text-[var(--vv-accent-strong)]">VV online</p>

@@ -243,37 +243,34 @@ export function VvWizard({ defaultEmail = "" }: { defaultEmail?: string }) {
   };
 
   return (
-    <div ref={top} className="mx-auto max-w-4xl scroll-mt-4 px-4 py-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">{edit ? "Úprava protokolu" : "Nový protokol o určení vnějších vlivů"}</h1>
-          <p className="mt-1 text-sm text-ink-soft">Podle ČSN 33 2000-5-51 ed. 3 + Z1 + Z2. Rozpracovaný protokol se průběžně ukládá v tomto prohlížeči.</p>
+    <div ref={top} className="scroll-mt-4">
+      <div className="bg-[var(--vv-deep)] text-white">
+        <div className="mx-auto max-w-4xl px-4 pt-7 pb-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-bold sm:text-[2.1rem]">{edit ? "Úprava protokolu" : "Nový protokol o určení vnějších vlivů"}</h1>
+              <p className="mt-1.5 text-[0.95rem] text-[#c9ebe5]">Podle ČSN 33 2000-5-51 ed. 3 + Z1 + Z2. Rozpracovaný protokol se ukládá v tomto prohlížeči.</p>
+            </div>
+            {!edit && loaded && (
+              <button type="button" className="vv-btn vv-nav text-sm" onClick={resetDraft}>
+                Začít znovu
+              </button>
+            )}
+          </div>
+          <nav className="mt-5 flex gap-1 overflow-x-auto" aria-label="Kroky formuláře">
+            {STEPS.map((s, i) => (
+              <button key={s} type="button" className="vv-step" aria-current={i === step ? "step" : undefined} onClick={() => go(i)}>
+                {i + 1}. {s}
+                {i < step && <span aria-label="hotovo">✓</span>}
+              </button>
+            ))}
+          </nav>
         </div>
-        {!edit && loaded && (
-          <button type="button" className="vv-btn vv-btn-ghost text-sm" onClick={resetDraft}>
-            Začít znovu
-          </button>
-        )}
       </div>
-
-      <nav className="mt-6 flex flex-wrap gap-x-6 gap-y-2" aria-label="Kroky formuláře">
-        {STEPS.map((s, i) => (
-          <button
-            key={s}
-            type="button"
-            className="vv-step"
-            aria-current={i === step ? "step" : undefined}
-            data-done={i < step ? "true" : undefined}
-            onClick={() => go(i)}
-          >
-            <span className="vv-step-num">{i < step ? "✓" : i + 1}</span>
-            {s}
-          </button>
-        ))}
-      </nav>
+      <div className="mx-auto max-w-4xl px-4 pb-8">
 
       {errors.length > 0 && (
-        <div className="mt-5 rounded-xl border border-bad bg-bad-soft px-4 py-3 text-sm" role="alert">
+        <div className="mt-5 rounded-md border border-bad bg-bad-soft px-4 py-3 text-sm" role="alert">
           <ul className="list-disc space-y-0.5 pl-5">
             {errors.map((e, i) => (
               <li key={i}>{e}</li>
@@ -396,7 +393,7 @@ export function VvWizard({ defaultEmail = "" }: { defaultEmail?: string }) {
                 </button>
               )}
               {hasAq3 && (
-                <div className="rounded-xl border border-[var(--vv-accent)] bg-[var(--vv-accent-soft)] px-4 py-3 text-sm">
+                <div className="rounded-md border border-[var(--vv-accent)] bg-[var(--vv-accent-soft)] px-4 py-3 text-sm">
                   <strong>AQ3 – přímé ohrožení bleskem.</strong> Ochranu je nutné navrhnout podle ČSN EN 62305 včetně analýzy rizika.{" "}
                   <Link href="/" target="_blank" className="vv-link font-semibold">
                     Spočítat analýzu rizika na ARONLINE
@@ -512,6 +509,7 @@ export function VvWizard({ defaultEmail = "" }: { defaultEmail?: string }) {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

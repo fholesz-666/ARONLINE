@@ -16,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { texts } = await getSettings();
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b border-line bg-sheet">
+      <header className="bg-ink text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5">
           <div className="flex items-center gap-5">
             <Brand href="/app" />
@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
           <div className="flex items-center gap-2 text-sm">
             {!c.user.isGuest && <WorkspaceSwitcher workspaces={workspaces} current={c.workspaceId} />}
-            <span className="hidden text-muted md:inline">{c.user.name}</span>
+            <span className="hidden text-white/75 md:inline">{c.user.name}</span>
             <LogoutButton />
           </div>
         </div>

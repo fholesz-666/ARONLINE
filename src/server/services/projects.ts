@@ -282,7 +282,7 @@ export async function runCalculation(userId: string, workspaceId: string, projec
   await db.update(projects).set({ status: "CALCULATED" }).where(eq(projects.id, projectId));
   await saveRevision(projectId, userId, project.version, project.data, "Výpočet");
   await audit("project.calculate", { userId, workspaceId, meta: { projectId, runId: run.id } });
-  return { ok: true as const, runId: run.id, createdAt: run.createdAt, result: out.result };
+  return { ok: true as const, runId: run.id, createdAt: run.createdAt, input: out.input, result: out.result };
 }
 
 export async function latestRun(projectId: string) {

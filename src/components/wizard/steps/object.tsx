@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BUILDING_TYPES, buildingType } from "@/catalog";
 import type { ProjectData } from "@/domain/project";
 import { api, ApiError } from "@/lib/api";
+import { takeStartAddress } from "@/lib/start-address";
 import type { SiteLookup } from "@/server/geo/site";
 import { Notice, NumberInput, OriginBadge, SelectInput, Spinner } from "../../ui";
 import { autoCd } from "../network-actions";
@@ -146,6 +147,14 @@ export function StepObject({ data, update, project, issues }: StepProps) {
     }
   }
 
+  // adresa zadaná na úvodní stránce – načte se hned po otevření průvodce
+  useEffect(() => {
+    if (locked || data.site.location) return;
+    const start = takeStartAddress(project.id);
+    if (start) void choose({ text: start.text, magicKey: start.magicKey, type: "address" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const setDim = (key: "L" | "W" | "H" | "prominentHeight", v: number | null) =>
     update((d) => {
       const c = calcOf(d);
@@ -178,13 +187,28 @@ export function StepObject({ data, update, project, issues }: StepProps) {
   const meta = (k: string) => data.provenance[`calc.structure.${k}`];
   const badge = (k: string) => {
     const m = meta(k);
-    return m ? <OriginBadge origin={m.origin} confirmed={m.confirmed} source={m.source} /> : null;
+    if (!m) return null;
+    return (
+      <span className="flex items-center gap-1.5">
+        <OriginBadge origin={m.origin} confirmed={m.confirmed} source={m.source} />
+        {m.origin === "auto" && !m.confirmed && (
+          <button
+            type="button"
+            className="rounded-sm bg-ink px-2 py-0.5 text-xs font-semibold text-white hover:bg-[#22335a]"
+            onClick={() => update((d) => (d.provenance[`calc.structure.${k}`] = { ...d.provenance[`calc.structure.${k}`], confirmed: true }))}
+          >
+            Potvrdit
+          </button>
+        )}
+      </span>
+    );
   };
   const b = data.site.building;
   const H = typeof st.H === "number" ? st.H : null;
 
   return (
-    <div className="space-y-6">
+    <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_1fr] lg:gap-8">
+      <div className="space-y-4">
       <div className="relative">
         <label className="field-label" htmlFor="addr">
           Adresa nebo parcela
@@ -227,9 +251,11 @@ export function StepObject({ data, update, project, issues }: StepProps) {
         disabled={locked || busy != null}
       />
       <p className="text-xs text-muted">
-        Modře posuzovaný objekt, žlutě okolní budovy (kliknutím vyberete jinou budovu jako posuzovanou), čárkovaně orientační okruh 3H. © ČÚZK
+        Žlutě posuzovaný objekt, bíle okolní budovy (kliknutím vyberete jinou budovu jako posuzovanou), čárkovaně orientační okruh 3H. © ČÚZK
       </p>
 
+      </div>
+      <div className="space-y-6">
       {data.site.location && (
         <div className="panel grid gap-x-6 gap-y-1 p-4 text-sm sm:grid-cols-2">
           <p>
@@ -287,7 +313,7 @@ export function StepObject({ data, update, project, issues }: StepProps) {
         </Notice>
       ))}
 
-      <fieldset className="grid gap-4 sm:grid-cols-3">
+      <fieldset className="grid gap-4">
         <legend className="mb-2 font-semibold">Rozměry objektu pro výpočet sběrné plochy</legend>
         <NumberInput label="Délka L" unit="m" value={st.L ?? null} onChange={(v) => setDim("L", v)} badge={badge("L")} error={issueFor(issues, "structure.L")} />
         <NumberInput label="Šířka W" unit="m" value={st.W ?? null} onChange={(v) => setDim("W", v)} badge={badge("W")} error={issueFor(issues, "structure.W")} />
@@ -302,7 +328,7 @@ export function StepObject({ data, update, project, issues }: StepProps) {
         />
       </fieldset>
       {meta("H")?.origin === "auto" && (
-        <Notice tone="warning">Výška je odhad z digitálního modelu povrchu. Ověřte ji podle výkresů a potvrďte v kroku Kontrola údajů.</Notice>
+        <Notice tone="warning">Výška je odhad z digitálního modelu povrchu. Ověřte ji podle výkresů a potvrďte.</Notice>
       )}
       <NumberInput
         label="Výška výrazně vyčnívající části Hp (nepovinné)"
@@ -311,6 +337,7 @@ export function StepObject({ data, update, project, issues }: StepProps) {
         onChange={(v) => setDim("prominentHeight", v)}
         help="Komín, věž apod. Sběrná plocha se pak určí jako větší z ploch objektu a vyčnívající části."
       />
+      </div>
     </div>
   );
 }

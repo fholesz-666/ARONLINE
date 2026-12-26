@@ -177,23 +177,24 @@ export function VvProtocolView({ id, price }: { id: string; price: number }) {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-8">
-      {notice && <div className="rounded-xl border border-[var(--vv-accent)] bg-[var(--vv-accent-soft)] px-4 py-3 text-sm">{notice}</div>}
+      {notice && <div className="rounded-md border border-[var(--vv-accent)] bg-[var(--vv-accent-soft)] px-4 py-3 text-sm">{notice}</div>}
       {error && (
-        <div className="rounded-xl border border-bad bg-bad-soft px-4 py-3 text-sm" role="alert">
+        <div className="rounded-md border border-bad bg-bad-soft px-4 py-3 text-sm" role="alert">
           {error}
         </div>
       )}
 
-      <div className="vv-card p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="vv-card overflow-hidden">
+        <div className="flex flex-wrap items-start justify-between gap-3 bg-[var(--vv-deep)] p-6 text-white">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Protokol o určení vnějších vlivů{p.data.object.number ? ` · ${p.data.object.number}` : ""}</p>
+            <p className="text-xs font-semibold text-[#c9ebe5]">Protokol o určení vnějších vlivů{p.data.object.number ? ` · ${p.data.object.number}` : ""}</p>
             <h1 className="mt-1 text-2xl font-bold">{p.data.object.name}</h1>
-            <p className="text-sm text-ink-soft">{p.data.object.address}</p>
+            <p className="text-sm text-[#c9ebe5]">{p.data.object.address}</p>
           </div>
           <span className={`vv-chip ${p.premium ? "vv-chip-accent" : "bg-line-soft text-ink-soft"}`}>{p.premium ? "Profi verze" : "Zdarma"}</span>
         </div>
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="p-6">
+        <div className="flex flex-wrap gap-2">
           <button type="button" className="vv-btn vv-btn-primary" disabled={busy !== null} onClick={() => void download("pdf")}>
             {busy === "pdf" ? "Připravuji PDF…" : "Stáhnout PDF"}
           </button>
@@ -234,6 +235,7 @@ export function VvProtocolView({ id, price }: { id: string; price: number }) {
             </li>
           ))}
         </ul>
+        </div>
       </div>
 
       {p.premium ? (

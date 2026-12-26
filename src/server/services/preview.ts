@@ -5,6 +5,7 @@
  */
 import type { Ed2CalculationResult } from "@/core/risk/methodologies/csn-en-62305-2-ed2";
 import type { Ed2ScenarioResult } from "@/core/risk/methodologies/csn-en-62305-2-ed2/calculate";
+import type { VariantResult } from "@/core/risk/methodologies/csn-en-62305-2-ed2/compare-variants";
 import { getConfig } from "../config";
 
 export type ScenarioSummary = Pick<Ed2ScenarioResult, "scenario" | "NG" | "messages"> & {
@@ -32,6 +33,8 @@ export interface ResultView {
   messages: Ed2CalculationResult["messages"];
   designed: ScenarioSummary | Ed2ScenarioResult;
   unprotected: ScenarioSummary | Ed2ScenarioResult;
+  /** Porovnání tříd LPS a SPD na vstupu vedení (jen celková rizika). */
+  variants: VariantResult[];
 }
 
 function summarize(s: Ed2ScenarioResult): ScenarioSummary {
@@ -56,7 +59,7 @@ function summarize(s: Ed2ScenarioResult): ScenarioSummary {
   };
 }
 
-export function resultView(result: Ed2CalculationResult, unlocked: boolean): ResultView {
+export function resultView(result: Ed2CalculationResult, unlocked: boolean, variants: VariantResult[] = []): ResultView {
   const full = unlocked || getConfig().PREVIEW_DETAIL === "full";
   return {
     level: full ? "full" : "summary",
@@ -66,5 +69,6 @@ export function resultView(result: Ed2CalculationResult, unlocked: boolean): Res
     messages: result.messages,
     designed: full ? result.designed : summarize(result.designed),
     unprotected: full ? result.unprotected : summarize(result.unprotected),
+    variants,
   };
 }

@@ -18,6 +18,7 @@ export const LIMITS = {
   register: { max: 5, windowSec: 60 * 60 },
   passwordReset: { max: 5, windowSec: 60 * 60 },
   geo: { max: 120, windowSec: 60 },
+  geoPublic: { max: 60, windowSec: 60 },
   payment: { max: 20, windowSec: 60 * 60 },
   export: { max: 60, windowSec: 60 * 60 },
   calc: { max: 120, windowSec: 60 * 60 },

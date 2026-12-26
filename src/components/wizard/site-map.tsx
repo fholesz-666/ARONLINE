@@ -82,11 +82,11 @@ export default function SiteMap({
 }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
-  const h = height === "tall" ? "h-[320px] sm:h-[420px]" : "h-[280px] sm:h-[360px]";
+  const h = height === "tall" ? "h-[320px] sm:h-[480px]" : "h-[280px] sm:h-[360px]";
   if (!ready) return <div className={`${h} border border-line bg-line-soft`} />;
   const center: [number, number] = location ? [location.lat, location.lon] : [49.8, 15.5];
   return (
-    <MapContainer center={center} zoom={location ? 18 : 7} maxZoom={21} className={`relative z-0 ${h} w-full border border-line`} scrollWheelZoom>
+    <MapContainer center={center} zoom={location ? 18 : 7} maxZoom={21} className={`relative z-0 ${h} w-full overflow-hidden rounded-md border border-line`} scrollWheelZoom>
       <LayersControl position="topright">
         <LayersControl.BaseLayer checked name="Ortofoto ČÚZK">
           <TileLayer
@@ -113,7 +113,7 @@ export default function SiteMap({
       {location && <Recenter center={center} zoom={17} />}
       {neighbours.map((b) => {
         const numbered = b.number != null;
-        const color = b.highlight ? "#2e7d4f" : b.include === false ? "#94a3b8" : numbered ? "#f2b705" : "#cbd5e1";
+        const color = b.highlight ? "#3ddc84" : b.include === false ? "#94a3b8" : numbered ? "#7cc4ff" : "#ffffff";
         return (
           <Polygon
             key={b.id}
@@ -145,7 +145,7 @@ export default function SiteMap({
         );
       })}
       {main && (
-        <Polygon positions={toLatLng(main.footprint)} pathOptions={{ color: "#2563a8", weight: 2.5, fillOpacity: 0.25 }}>
+        <Polygon positions={toLatLng(main.footprint)} pathOptions={{ color: "#ffd02e", weight: 4, fillColor: "#f2b705", fillOpacity: 0.15 }}>
           <Tooltip>Posuzovaný objekt</Tooltip>
         </Polygon>
       )}
@@ -156,7 +156,7 @@ export default function SiteMap({
             main.footprint.reduce((s, p) => s + p[0], 0) / main.footprint.length,
           ]}
           radius={radiusM}
-          pathOptions={{ color: "#14213d", weight: 1, dashArray: "6 6", fill: false }}
+          pathOptions={{ color: "#ffffff", weight: 1.5, dashArray: "6 6", fill: false }}
           interactive={false}
         />
       ) : null}

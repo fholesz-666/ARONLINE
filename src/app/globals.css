@@ -3,31 +3,32 @@
 
 /*
  * ARONLINE – vizuální systém
- * Inspirace: výkresová dokumentace (razítko, tenké linky, rastr), bezpečnostní žlutá elektro značení.
+ * Tmavě modrá a bezpečnostní žlutá, letecký snímek stavby a barvy podle výsledku (zelená / oranžová / červená).
  * Jedna rodina písma (Archivo, osa šířky): rozšířený řez = popisky výkresu, normální = text.
  */
 @theme {
-  --color-paper: #f7f9fb;
+  --color-paper: #eef3f9;
   --color-sheet: #ffffff;
   --color-ink: #14213d;
   --color-ink-soft: #3d4a63;
-  --color-muted: #66748b;
-  --color-line: #c9d3de;
-  --color-line-soft: #e3e9ef;
+  --color-muted: #56637a;
+  --color-line: #bccadb;
+  --color-line-soft: #e1e9f3;
   --color-signal: #f2b705;
-  --color-signal-soft: #fff4cc;
-  --color-ok: #2e7d4f;
-  --color-ok-soft: #e3f3e9;
-  --color-bad: #b3261e;
-  --color-bad-soft: #fbe7e5;
-  --color-auto: #2563a8;
-  --color-auto-soft: #e5eef8;
-  --color-preset: #7a5c00;
+  --color-signal-soft: #fff0bd;
+  --color-ok: #1b7a48;
+  --color-ok-soft: #dff3e7;
+  --color-bad: #c62828;
+  --color-bad-soft: #fdeae6;
+  --color-auto: #1f5fae;
+  --color-auto-soft: #dbe8f7;
+  --color-preset: #5c4300;
+  --color-warm: #e0651f;
 
   --font-sans: "Archivo Variable", "Archivo", "Segoe UI", system-ui, sans-serif;
 
-  --radius-sm: 3px;
-  --radius-md: 6px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
 }
 
 :root {
@@ -109,11 +110,12 @@ body {
 @layer components {
 .input {
   width: 100%;
-  border: 1px solid var(--color-line);
+  border: 1px solid #8fa1ba;
   border-radius: var(--radius-sm);
   background: var(--color-sheet);
-  padding: 0.5rem 0.625rem;
-  font-size: 0.9375rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
   color: var(--color-ink);
 }
 .input:focus {
@@ -147,16 +149,24 @@ select.input {
   cursor: not-allowed;
 }
 .btn-primary {
+  background: var(--color-signal);
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.btn-primary:hover:not(:disabled) {
+  background: #ffc824;
+}
+.btn-dark {
   background: var(--color-ink);
   color: #fff;
 }
-.btn-primary:hover:not(:disabled) {
+.btn-dark:hover:not(:disabled) {
   background: #22335a;
 }
 .btn-secondary {
   background: var(--color-sheet);
   color: var(--color-ink);
-  border-color: var(--color-line);
+  border-color: #8fa1ba;
 }
 .btn-secondary:hover:not(:disabled) {
   border-color: var(--color-ink);
@@ -168,6 +178,12 @@ select.input {
 .btn-ghost:hover:not(:disabled) {
   color: var(--color-ink);
   background: var(--color-line-soft);
+}
+.nav-link {
+  color: #fff;
+}
+.nav-link:hover {
+  background: rgb(255 255 255 / 0.12);
 }
 .btn-danger {
   background: var(--color-sheet);
@@ -262,16 +278,17 @@ select.input {
 
 @layer components {
 /*
- * VV online (/vnejsi-vlivy) – samostatný vzhled odlišený od ARONLINE:
- * tyrkysová místo bezpečnostní žluté, světlé zaoblené karty místo výkresového rastru.
+ * VV online (/vnejsi-vlivy) – stejný vizuální systém jako ARONLINE (plné barevné plochy, letecký snímek,
+ * žluté hlavní tlačítko), místo tmavě modré tmavě tyrkysová.
  */
 .vv-theme {
   --vv-accent: #0f766e;
   --vv-accent-strong: #115e59;
   --vv-accent-soft: #ccfbf1;
-  --vv-bg: #f3faf8;
+  --vv-deep: #0b3b36;
+  --vv-bg: #ecf6f4;
   --vv-card: #ffffff;
-  --vv-line: #cfe3df;
+  --vv-line: #b9d6d0;
   background: var(--vv-bg);
   min-height: 100vh;
 }
@@ -285,16 +302,16 @@ select.input {
 .vv-card {
   background: var(--vv-card);
   border: 1px solid var(--vv-line);
-  border-radius: 14px;
-  box-shadow: 0 1px 2px rgb(15 118 110 / 0.06);
+  border-radius: var(--radius-md);
 }
 .vv-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 999px;
-  padding: 0.6rem 1.25rem;
+  border-radius: var(--radius-sm);
+  min-height: 2.75rem;
+  padding: 0.5rem 1.1rem;
   font-weight: 650;
   font-size: 0.9375rem;
   border: 1px solid transparent;
@@ -308,11 +325,25 @@ select.input {
   cursor: not-allowed;
 }
 .vv-btn-primary {
-  background: var(--vv-accent);
-  color: #fff;
+  background: var(--color-signal);
+  color: var(--vv-deep);
+  font-weight: 700;
 }
 .vv-btn-primary:hover:not(:disabled) {
-  background: var(--vv-accent-strong);
+  background: #ffc824;
+}
+.vv-btn-dark {
+  background: var(--vv-deep);
+  color: #fff;
+}
+.vv-btn-dark:hover:not(:disabled) {
+  background: #0f4a43;
+}
+.vv-nav {
+  color: #fff;
+}
+.vv-nav:hover {
+  background: rgb(255 255 255 / 0.12);
 }
 .vv-btn-secondary {
   background: #fff;
@@ -334,18 +365,18 @@ select.input {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  border-radius: 999px;
-  padding: 0.125rem 0.6rem;
-  font-size: 0.75rem;
+  border-radius: 4px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8125rem;
   font-weight: 650;
 }
 .vv-chip-ok {
-  background: var(--color-ok-soft);
-  color: var(--color-ok);
+  background: var(--color-ok);
+  color: #fff;
 }
 .vv-chip-bad {
-  background: var(--color-bad-soft);
-  color: var(--color-bad);
+  background: var(--color-bad);
+  color: #fff;
 }
 .vv-chip-accent {
   background: var(--vv-accent-soft);
@@ -357,47 +388,37 @@ select.input {
   text-underline-offset: 3px;
 }
 .vv-step {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--color-muted);
+  min-height: 2.75rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+.vv-step:hover {
+  background: rgb(255 255 255 / 0.2);
 }
 .vv-step[aria-current="step"] {
-  color: var(--vv-accent-strong);
+  background: var(--color-signal);
+  color: var(--vv-deep);
+  font-weight: 700;
 }
-.vv-step-num {
+.vv-num {
   display: inline-flex;
-  height: 1.75rem;
-  width: 1.75rem;
+  height: 2rem;
+  width: 2rem;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  border: 2px solid var(--vv-line);
-  background: #fff;
-  font-size: 0.8125rem;
-}
-.vv-step[aria-current="step"] .vv-step-num {
-  border-color: var(--vv-accent);
-  background: var(--vv-accent);
+  border-radius: var(--radius-sm);
+  background: var(--vv-deep);
   color: #fff;
-}
-.vv-step[data-done="true"] .vv-step-num {
-  border-color: var(--vv-accent);
-  color: var(--vv-accent-strong);
+  font-weight: 700;
 }
 .vv-row-abnormal {
   background: var(--color-bad-soft);
 }
-}
-
-/* Úvod ARONLINE: tmavá plocha s jemným výkresovým rastrem */
-.hero-grid {
-  background-color: #14213d;
-  background-image:
-    linear-gradient(#22325a 1px, transparent 1px),
-    linear-gradient(90deg, #22325a 1px, transparent 1px);
-  background-size: 32px 32px;
-  background-position: -1px -1px;
 }

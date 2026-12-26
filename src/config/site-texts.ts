@@ -22,25 +22,25 @@ export const SITE_TEXTS = {
   },
   topBar: {
     label: "Horní lišta (reklama fvsol.cz)",
-    where: "Tmavá lišta nad hlavičkou webu",
-    default: "Projekce hromosvodů (LPS) a fotovoltaických elektráren na klíč – DSP, DPS, analýza rizika, přepěťové ochrany.",
+    where: "Lišta nad hlavičkou webu (prázdné = nezobrazí se)",
+    default: "",
   },
   homeTitle: {
     label: "Úvodní stránka – nadpis",
     where: "Hlavní nadpis (H1) úvodní stránky",
-    default: "Analýza rizika ochrany před bleskem bez přepisování podkladů",
+    default: "Analýza rizika LPS přímo z\u00a0mapy",
   },
   homeLead: {
     label: "Úvodní stránka – perex",
     where: "Odstavec pod hlavním nadpisem",
     default:
-      "Ověření rizika podle ČSN EN 62305-2 ed. 2 (výpočet podle ed. 3 nasadíme od 10/2027). Budovu a okolí načte z katastru, bouřkové dny z mapy ČR, výpočet vede krok za krokem a dokumentaci vydá s vaším razítkem v PDF i ve Wordu.",
+      "Rozměry budovy, okolí a bouřkové dny načteme. Vy doplníte přípojky, provoz a ochranu. Výpočet podle ČSN EN 62305-2 ed. 2.",
     multiline: true,
   },
   homeNote: {
-    label: "Úvodní stránka – poznámka pod tlačítky",
-    where: "Drobný text pod tlačítky v úvodu",
-    default: "Platíte až za stažení hotové dokumentace. Rozpracované analýzy se ukládají automaticky.",
+    label: "Úvodní stránka – poznámka pod adresou",
+    where: "Drobný text pod polem pro adresu v úvodu",
+    default: "Výsledek zdarma a bez registrace. Platíte až za stažení PDF a DOCX.",
   },
   pricingIntro: {
     label: "Ceník – úvodní text",

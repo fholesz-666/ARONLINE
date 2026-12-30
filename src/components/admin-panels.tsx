@@ -16,6 +16,7 @@ type Msg = { tone: "ok" | "error"; text: string } | null;
 const ADMIN_NAV = [
   { href: "/app/admin", label: "Přehled", exact: true },
   { href: "/app/admin/uzivatele", label: "Uživatelé a kredity" },
+  { href: "/app/admin/analyzy", label: "Analýzy uživatelů" },
   { href: "/app/admin/objednavky", label: "Objednávky a doklady" },
   { href: "/app/admin/texty", label: "Texty webu" },
   { href: "/app/admin/nastaveni", label: "Provozovatel a platby" },
@@ -43,7 +44,7 @@ export function AdminNav() {
   );
 }
 
-function TextArea({ label, value, onChange, help, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; help?: string; rows?: number }) {
+export function TextArea({ label, value, onChange, help, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; help?: string; rows?: number }) {
   const id = useId();
   return (
     <div>
@@ -244,6 +245,89 @@ export function AdminUsers() {
   );
 }
 
+/* E-mail uživateli – předvyplněný text, který správce před odesláním upraví. */
+
+export interface MailDraft {
+  subject: string;
+  text: string;
+}
+
+const SIGN = "S pozdravem\nFilip Holesz\nARONLINE";
+const pocetAnalyz = (n: number) => (n === 1 ? "1 analýzu" : n < 5 ? `${n} analýzy` : `${n} analýz`);
+
+const creditMail = (n: number): MailDraft => ({
+  subject: `Máte od nás ${pocetAnalyz(n)} zdarma – ARONLINE`,
+  text: `Dobrý den,\n\npřipsali jsme vám na účet kredit na ${pocetAnalyz(n)} rizika ochrany před bleskem. Nic neplatíte.\n\nKredit použijete v posledním kroku analýzy tlačítkem „Odemknout dokumentaci“, potom si stáhnete PDF a Word. Platnost kreditů není omezená.\n\nPřihlášení: https://aronline.cz/app\n\n${SIGN}`,
+});
+
+export const giftMail = (project: { id: string; name: string }): MailDraft => ({
+  subject: `Analýza rizika „${project.name}“ je pro vás zdarma – ARONLINE`,
+  text: `Dobrý den,\n\nvaši analýzu rizika „${project.name}“ jsme vám zpřístupnili zdarma.\n\nOtevřete ji zde: https://aronline.cz/app/projekty/${project.id}?krok=vysledky\n\nPo přihlášení potvrďte odpovědnost zpracovatele a klikněte na „Odemknout dokumentaci“. Potom si stáhnete PDF a Word. Adresu objektu a razítko doplňte ještě před odemčením, adresa se potom už nedá změnit.\n\n${SIGN}`,
+});
+
+export function mailResult(done: string, sent: boolean | null): Msg {
+  if (sent === false) return { tone: "error", text: `${done} E-mail se ale nepodařilo odeslat, pošlete ho prosím znovu.` };
+  return { tone: "ok", text: sent ? `${done} E-mail je odeslaný.` : done };
+}
+
+/** Zaškrtnutím „Poslat e-mail“ se předvyplní text; prázdný návrh (null) = nic se neposílá. */
+export function MailEditor({ to, mail, onChange, template, always }: { to: string; mail: MailDraft | null; onChange: (m: MailDraft | null) => void; template: () => MailDraft; always?: boolean }) {
+  return (
+    <div className="space-y-2">
+      {!always && <Checkbox label={`Poslat e-mail na ${to}`} checked={mail != null} onChange={(v) => onChange(v ? template() : null)} />}
+      {mail && (
+        <>
+          <TextInput label="Předmět" value={mail.subject} onChange={(v) => onChange({ ...mail, subject: v })} maxLength={150} />
+          <TextArea label="Text" rows={11} value={mail.text} onChange={(v) => onChange({ ...mail, text: v })} help="Kontakty a odkaz na obchodní podmínky se doplní pod text samy." />
+        </>
+      )}
+    </div>
+  );
+}
+
+function WriteMail({ userId, to, setMsg }: { userId: string; to: string; setMsg: (m: Msg) => void }) {
+  const [mail, setMail] = useState<MailDraft | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!mail) {
+    return (
+      <button type="button" className="btn btn-secondary ml-2 px-2 py-1 text-xs" onClick={() => setMail({ subject: "", text: `Dobrý den,\n\n\n\n${SIGN}` })}>
+        Napsat e-mail
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-2 border-t border-line pt-3">
+      <p className="font-semibold">E-mail pro {to}</p>
+      <p className="text-xs text-muted">Pište jen k účtu, analýzám a provozu služby. Reklamu lze posílat jen lidem, kteří s ní souhlasili, nebo zákazníkům.</p>
+      <MailEditor to={to} mail={mail} onChange={setMail} template={() => mail} always />
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="btn btn-primary px-3 py-1.5 text-sm"
+          disabled={busy || mail.subject.trim().length < 3}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await api(`/api/admin/users/${userId}/mail`, { body: mail });
+              setMsg({ tone: "ok", text: `E-mail na ${to} je odeslaný.` });
+              setMail(null);
+            } catch (e) {
+              setMsg({ tone: "error", text: errText(e, "E-mail se nepodařilo odeslat.") });
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? "Odesílám…" : "Odeslat e-mail"}
+        </button>
+        <button type="button" className="btn btn-ghost px-3 py-1.5 text-sm" onClick={() => setMail(null)}>
+          Zrušit
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function UserDetail({
   user: u,
   act,
@@ -259,6 +343,7 @@ function UserDetail({
   const [delta, setDelta] = useState<number | null>(1);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mail, setMail] = useState<MailDraft | null>(null);
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="space-y-2 text-sm">
@@ -297,6 +382,12 @@ function UserDetail({
             </li>
           ))}
         </ul>
+        {u.workspaces.some((w) => w.projects > 0) && (
+          <Link className="btn btn-secondary px-2 py-1 text-xs" href={`/app/admin/analyzy?${u.isGuest ? "hoste=1" : `q=${encodeURIComponent(u.email)}`}`}>
+            Zobrazit analýzy
+          </Link>
+        )}
+        {!u.isGuest && <WriteMail userId={u.id} to={u.email} setMsg={setMsg} />}
       </div>
       <form
         className="space-y-2"
@@ -305,9 +396,12 @@ function UserDetail({
           if (!delta || !ws) return;
           setBusy(true);
           try {
-            await api("/api/admin/credits", { body: { workspaceId: ws, delta, note } });
-            setMsg({ tone: "ok", text: `Kredity upraveny o ${delta > 0 ? "+" : ""}${delta}.` });
+            const r = await api<{ mailSent: boolean | null }>("/api/admin/credits", {
+              body: { workspaceId: ws, delta, note, ...(mail && delta > 0 ? { userId: u.id, mail } : {}) },
+            });
+            setMsg(mailResult(`Kredity upraveny o ${delta > 0 ? "+" : ""}${delta}.`, r.mailSent));
             setNote("");
+            setMail(null);
             await onChanged();
           } catch (err) {
             setMsg({ tone: "error", text: errText(err, "Úprava kreditů se nezdařila.") });
@@ -331,8 +425,11 @@ function UserDetail({
         )}
         <NumberInput label="Počet kreditů (záporné číslo = odebrat)" value={delta} onChange={setDelta} />
         <TextInput label="Poznámka (uvidí ji uživatel v pohybech kreditů)" value={note} onChange={setNote} maxLength={200} />
+        {!u.isGuest && delta != null && delta > 0 && (
+          <MailEditor to={u.email} mail={mail} onChange={setMail} template={() => creditMail(delta)} />
+        )}
         <button className="btn btn-primary" disabled={busy || !delta || !ws}>
-          Uložit kredity
+          {mail && delta != null && delta > 0 ? "Uložit kredity a poslat e-mail" : "Uložit kredity"}
         </button>
       </form>
     </div>

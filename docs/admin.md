@@ -24,6 +24,12 @@ Nastavení se ukládá do tabulky `site_settings` a má přednost před výchoz�
 - PDF: `/api/invoices/{id}` (člen pracovního prostoru nebo správce); příloha e-mailu „Platba přijata“.
 - Neplátce DPH: na dokladu „Dodavatel není plátcem DPH.“ Plátce: přepnout ve správě (doplnit DIČ).
 
+## Analýzy uživatelů, dárky a e-maily
+- **Správa → Analýzy uživatelů**: seznam všech analýz se stavem (rozpracovaná, spočítaná, objednaná, zdarma, odemčená, stažená). Detail je jen ke čtení: průběh, chybějící údaje, obsah dokumentu a PDF. Každé otevření se zapisuje do auditu.
+- **Odemknout zdarma** (v detailu): zákazník odemkne analýzu v posledním kroku bez placení a bez kreditu, po potvrzení odpovědnosti. Teprve pak se zamkne adresa (`projects.gifted_at`).
+- **Kredity** (Uživatelé → Spravovat): při připsání lze rovnou poslat e-mail. Text je předvyplněný a dá se upravit.
+- **Napsat e-mail** (Uživatelé → Spravovat): jednotlivá zpráva z info@aronline.cz. Reklamu jen se souhlasem nebo zákazníkům.
+
 ## Platba převodem
 1. Zákazník zvolí „Převodem na účet“ (analýza, balíček i měsíční přístup).
 2. Dostane e-mail a stránku `/app/objednavky/{id}` s číslem účtu, IBAN, VS a QR Platbou.

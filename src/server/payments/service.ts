@@ -141,7 +141,8 @@ async function validateOrder(input: CreateOrderInput) {
     }
   }
   if (input.projectId) {
-    await requireProjectAccess(input.userId, input.workspaceId, input.projectId);
+    const project = await requireProjectAccess(input.userId, input.workspaceId, input.projectId);
+    if (project.giftedAt) throw conflict("Tuto analýzu máte zdarma. Odemkněte ji v posledním kroku, platit nemusíte.");
     if (await getUnlock(input.projectId)) throw conflict("Projekt je již odemčen.");
   }
   return product;

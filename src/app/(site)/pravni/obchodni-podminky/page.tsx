@@ -227,7 +227,7 @@ export default async function TermsPage() {
       <h2>8. Ochrana dat</h2>
       <p>
         Zpracování osobních údajů upravují <Link href="/pravni/ochrana-osobnich-udaju">Zásady ochrany osobních údajů</Link>. Projektová data uživatele nejsou zpřístupněna
-        jiným uživatelům mimo jeho pracovní prostor.
+        jiným uživatelům mimo jeho pracovní prostor. Provozovatel do nich může nahlédnout kvůli podpoře, reklamaci, hledání chyb a zlepšování služby.
       </p>
 
       <h2>9. Odkazy na související služby</h2>

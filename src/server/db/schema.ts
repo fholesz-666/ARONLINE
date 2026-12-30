@@ -183,6 +183,8 @@ export const projects = pgTable(
     data: jsonb("data").notNull(),
     version: integer("version").notNull().default(1),
     objectLockedAt: ts("object_locked_at"),
+    /** Správce dal odemčení zdarma; zákazník ho dokončí potvrzením odpovědnosti (stejně jako u placené analýzy). */
+    giftedAt: ts("gifted_at"),
     copiedFromId: text("copied_from_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

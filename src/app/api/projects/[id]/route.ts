@@ -23,6 +23,7 @@ export const GET = handler(async (_req: Request, ctx: Ctx) => {
       objectLockedAt: p.objectLockedAt,
       updatedAt: p.updatedAt,
       unlocked: unlock != null,
+      gifted: p.giftedAt != null,
     },
   });
 });

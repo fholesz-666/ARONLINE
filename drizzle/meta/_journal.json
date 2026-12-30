@@ -50,6 +50,13 @@
       "when": 1798635887865,
       "tag": "0006_mesicni_pristup",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798637232624,
+      "tag": "0007_darovana_analyza",
+      "breakpoints": true
     }
   ]
 }

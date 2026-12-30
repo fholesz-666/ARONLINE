@@ -64,7 +64,7 @@ export default async function PaymentReturnPage({ searchParams }: { searchParams
   const paid = order?.status === "PAID" || state === "PAID";
   return (
     <div className="min-h-screen">
-      <header className="border-b border-line bg-sheet">
+      <header className="bg-ink text-white">
         <div className="mx-auto max-w-6xl px-4 py-3">
           <Brand href="/app" />
         </div>

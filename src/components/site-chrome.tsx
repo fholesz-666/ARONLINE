@@ -100,6 +100,9 @@ export async function SiteFooter() {
           <Link className="link" href="/cenik">
             Ceník a podmínky tarifů
           </Link>
+          <Link className="link" href="/doprava-a-platba">
+            Doprava a platba
+          </Link>
           <Link className="link" href="/metodika">
             Metodika a stav ověření výpočtu
           </Link>

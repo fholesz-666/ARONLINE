@@ -82,7 +82,8 @@ export function VvHeader({ account }: { account?: React.ReactNode }) {
   );
 }
 
-export function VvFooter() {
+/** `payments` = loga platebních metod (serverová komponenta, sem se předává z layoutu). */
+export function VvFooter({ payments }: { payments?: React.ReactNode }) {
   return (
     <footer className="mt-16 border-t-4 border-[var(--color-signal)] bg-white">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm text-ink-soft md:grid-cols-3">
@@ -114,6 +115,9 @@ export function VvFooter() {
           <Link className="vv-link" href="/pravni/obchodni-podminky">
             Obchodní podmínky
           </Link>
+          <Link className="vv-link" href="/doprava-a-platba">
+            Doprava a platba
+          </Link>
           <Link className="vv-link" href="/pravni/ochrana-osobnich-udaju">
             Ochrana osobních údajů
           </Link>
@@ -121,6 +125,7 @@ export function VvFooter() {
             Odstoupit od smlouvy
           </Link>
           <p className="mt-2 text-xs text-muted">Vnější vlivy určuje komise. Služba poskytuje formulář a vzhled protokolu.</p>
+          {payments}
         </div>
       </div>
     </footer>

@@ -37,7 +37,7 @@ export default async function WithdrawalPage({ searchParams }: { searchParams: P
         <a className="link" href={`mailto:${operator.email}`}>
           {operator.email}
         </a>
-        . Předplatné, které chcete jen ukončit, zrušíte v aplikaci v sekci Předplatné a kredity.
+        . Měsíční přístup se sám neobnovuje a skončí uplynutím zaplaceného měsíce, kvůli jeho ukončení odstupovat nemusíte.
       </p>
     </div>
   );

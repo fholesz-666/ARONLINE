@@ -8,7 +8,7 @@ import { api, ApiError } from "@/lib/api";
 const NAV = [
   { href: "/app", label: "Analýzy", exact: true },
   { href: "/app/profil", label: "Profil a razítko" },
-  { href: "/app/predplatne", label: "Předplatné a kredity" },
+  { href: "/app/predplatne", label: "Nákup a kredity" },
   { href: "/app/sablony", label: "Šablony" },
   { href: "/app/tym", label: "Tým" },
 ];

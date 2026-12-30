@@ -25,7 +25,7 @@ export async function exportDocument(p: {
   await requireProjectAccess(p.userId, p.workspaceId, p.projectId);
   // Serverové ověření nároku – bez odemčení se dokument nevydá
   const unlock = await getUnlock(p.projectId);
-  if (!unlock) throw paymentRequired("Dokumentace je dostupná po zaplacení analýzy nebo s aktivním předplatným.");
+  if (!unlock) throw paymentRequired("Dokumentace je dostupná po zaplacení analýzy nebo s měsíčním přístupem.");
   const run = p.runId ? await getRun(p.projectId, p.runId) : await latestRun(p.projectId);
   if (!run) throw notFound("Projekt zatím nemá dokončený výpočet.");
 

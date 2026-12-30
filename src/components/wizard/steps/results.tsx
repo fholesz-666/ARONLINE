@@ -400,7 +400,7 @@ export function StepResults({ data, update, project, issues, go, saveNow, onUnlo
                   {billing!.isAdmin
                     ? "Účet správce – dokumentace se odemkne bez platby."
                     : billing!.subscription
-                      ? `Odemčení proběhne v rámci předplatného ${billing!.subscription.productName}.`
+                      ? `Odemčení proběhne v rámci tarifu ${billing!.subscription.productName}.`
                       : `Odemčení spotřebuje 1 kredit (zůstatek ${billing!.balance}).`}{" "}
                   Po odemčení už nelze měnit adresu a polohu objektu.
                 </p>
@@ -427,8 +427,8 @@ export function StepResults({ data, update, project, issues, go, saveNow, onUnlo
               <>
                 <p className="text-sm">
                   {billing?.isGuest
-                    ? "Jako host zaplatíte jednorázově tuto analýzu. Balíčky a předplatné vyžadují registraci."
-                    : "Pro stažení PDF a DOCX zaplaťte analýzu, nebo použijte balíček či předplatné."}
+                    ? "Jako host zaplatíte jednorázově tuto analýzu. Balíčky a měsíční přístup vyžadují registraci."
+                    : "Pro stažení PDF a DOCX zaplaťte analýzu, nebo použijte balíček či měsíční přístup."}
                 </p>
                 {billing?.isGuest && (
                   <TextInput
@@ -460,7 +460,7 @@ export function StepResults({ data, update, project, issues, go, saveNow, onUnlo
                         }
                       }}
                     >
-                      Zaplatit kartou{single ? ` (${(single.priceHaler / 100).toLocaleString("cs-CZ")} Kč)` : ""}
+                      Zaplatit online{single ? ` (${(single.priceHaler / 100).toLocaleString("cs-CZ")} Kč)` : ""}
                     </button>
                   )}
                   {billing?.bank?.available && (
@@ -486,7 +486,7 @@ export function StepResults({ data, update, project, issues, go, saveNow, onUnlo
                     </button>
                   )}
                   <Link className="btn btn-secondary" href={billing?.isGuest ? "/app/profil" : "/app/predplatne"}>
-                    {billing?.isGuest ? "Zaregistrovat se (balíčky a předplatné)" : "Balíčky a předplatné"}
+                    {billing?.isGuest ? "Zaregistrovat se (balíčky a měsíční přístup)" : "Balíčky a měsíční přístup"}
                   </Link>
                 </div>
                 {billing && !billing.payments.available && billing.bank?.available && (

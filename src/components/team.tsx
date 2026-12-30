@@ -93,7 +93,7 @@ export function TeamPanel() {
       <section className="panel p-5">
         <h2 className="text-lg">Založit firemní prostor</h2>
         <p className="text-sm text-ink-soft">
-          Firemní prostor sdílí projekty, šablony, kredity a předplatné mezi kolegy. Počet členů je dán tarifem (firemní předplatné).
+          Firemní prostor sdílí projekty, šablony, kredity a měsíční přístup mezi kolegy. Počet členů je dán tarifem (Firemní měsíc).
         </p>
         <form
           className="mt-3 flex flex-wrap items-end gap-3"

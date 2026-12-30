@@ -119,9 +119,9 @@ test("kompletní průchod analýzou s platbou a exportem", async ({ page }) => {
   await shot(page, "09b-varianta");
 
   // Platba přes simulovanou bránu – bez potvrzení odpovědnosti zpracovatele nelze
-  await expect(page.getByRole("button", { name: /Zaplatit kartou/ })).toBeDisabled();
+  await expect(page.getByRole("button", { name: /Zaplatit online/ })).toBeDisabled();
   await page.getByRole("checkbox", { name: /Potvrzuji, že jsem osobou/ }).check();
-  await page.getByRole("button", { name: /Zaplatit kartou/ }).click();
+  await page.getByRole("button", { name: /Zaplatit online/ }).click();
   await expect(page).toHaveURL(/mock-brana/);
   await shot(page, "10-brana");
   await page.getByRole("button", { name: "Zaplatit (simulace)" }).click();

@@ -80,7 +80,7 @@ export function AdminOverview() {
   const tiles: [string, string | number, string?][] = [
     ["Registrovaní uživatelé", o.users, `+ ${o.guests} hostů`],
     ["Analýzy (projekty)", o.projects],
-    ["Aktivní předplatné", o.activeSubscriptions],
+    ["Aktivní měsíční přístupy", o.activeSubscriptions],
     ["Zaplaceno tento měsíc", czk(o.invoicedThisMonthHaler), `${o.invoicesThisMonth} dokladů`],
     ["Čeká na platbu převodem", o.pendingBankOrders],
   ];
@@ -181,7 +181,7 @@ export function AdminUsers() {
                   <th className="px-3 py-2">Uživatel</th>
                   <th className="px-3 py-2">Stav</th>
                   <th className="px-3 py-2 text-right">Kredity</th>
-                  <th className="px-3 py-2">Předplatné</th>
+                  <th className="px-3 py-2">Měsíční přístup</th>
                   <th className="px-3 py-2">Registrace / naposledy</th>
                   <th className="px-3 py-2" />
                 </tr>
@@ -416,7 +416,7 @@ export function AdminOrders() {
       action === "confirm"
         ? `Potvrdit přijetí ${czk(o.amountHaler)} (VS ${o.variableSymbol}) k ${new Date(paidAt).toLocaleDateString("cs-CZ")}? Připíše se kredit, odemkne analýza a odešle doklad.`
         : action === "refund"
-          ? `Vrátit zákazníkovi ${czk(o.amountHaler)} za objednávku ${o.number} na kartu přes Comgate? Odeberou se kredity a uzamkne analýza / ukončí předplatné. Akci nelze vzít zpět.`
+          ? `Vrátit zákazníkovi ${czk(o.amountHaler)} za objednávku ${o.number} na kartu přes Comgate? Odeberou se kredity a uzamkne analýza / ukončí měsíční přístup. Akci nelze vzít zpět.`
           : `Zrušit objednávku ${o.number}?`;
     if (!window.confirm(text)) return;
     try {
@@ -558,7 +558,7 @@ export function AdminOrders() {
           <p className="text-xs text-muted">
             Platba převodem: po připsání na účet zkontrolujte částku a variabilní symbol a klikněte na „Platba přijata“. Aplikace připíše kredit, odemkne analýzu,
             vystaví doklad a pošle ho zákazníkovi e-mailem. Platby kartou se potvrzují automaticky přes Comgate; tlačítkem „Vrátit platbu“ se platba kartou vrátí
-            přes bránu (odeberou se kredity, ukončí předplatné) – doklad pak stornujte v záložce Doklady.
+            přes bránu (odeberou se kredity, ukončí měsíční přístup) – doklad pak stornujte v záložce Doklady.
           </p>
         </>
       ) : (
@@ -788,7 +788,7 @@ export function AdminSettings() {
       <section className="panel space-y-3 p-5">
         <h2 className="text-lg">Doklady</h2>
         <p className="text-sm text-ink-soft">
-          Doklady se vystavují automaticky po každé přijaté platbě (karta, převod, obnova předplatného) s číslem RRRRNNNN. U neplátce DPH se doplní věta „Dodavatel
+          Doklady se vystavují automaticky po každé přijaté platbě (platební brána, převod) s číslem RRRRNNNN. U neplátce DPH se doplní věta „Dodavatel
           není plátcem DPH.“
         </p>
         <TextArea label="Doplňující poznámka na dokladu" value={s.invoice.note} onChange={(v) => setS({ ...s, invoice: { note: v } })} rows={2} />

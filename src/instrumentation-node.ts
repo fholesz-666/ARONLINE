@@ -26,6 +26,14 @@ export async function runStartupTasks() {
       );
     void purge();
     setInterval(purge, 24 * 3600 * 1000).unref();
+    // úlohy plateb – krátce po startu a pak každou hodinu
+    const { runPaymentJobs } = await import("./server/services/payment-jobs");
+    const jobs = () =>
+      runPaymentJobs().catch((err) =>
+        console.error(JSON.stringify({ level: "error", event: "payment_jobs_failed", message: err instanceof Error ? err.message : String(err) })),
+      );
+    setTimeout(jobs, 60_000).unref();
+    setInterval(jobs, 3600 * 1000).unref();
   } catch (e) {
     console.error(JSON.stringify({ level: "error", event: "startup_migrations_failed", message: e instanceof Error ? e.message : String(e) }));
     throw e;

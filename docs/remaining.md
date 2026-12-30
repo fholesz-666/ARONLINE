@@ -10,14 +10,14 @@ Seznam je seřazený podle důležitosti. Bez bodů A1–A3 nelze aplikaci komer
 | A2 | Doplnit **referenční příklady z přílohy E normy** (min. 2 případové studie) jako automatické testy | odborník | `src/core/risk/__tests__/reference/README.md` |
 | A3 | Posoudit **implementační volby** jádra (zóny, systémy na vedení, referenční stav bez opatření, LL, AD složitého objektu, L4 bez dat o hodnotách) | odborník | [calculations.md](calculations.md), kap. Implementační volby |
 | A4 | Ověřit **přechodné ustanovení** souběžné platnosti ed. 2 a ed. 3 v ČR (aplikace počítá s koncem ed. 2 k 31. 10. 2027) | odborník / ČAS | upravit `usableUntil` v `src/core/risk/registry.ts` |
-| A5 | **Právní kontrola** obchodních podmínek (vč. čl. 3.1 Opakované platby a odstoupení od smlouvy), zásad ochrany osobních údajů a reklamačního řádu. Doplnit **sídlo a telefon** provozovatele | právník + provozovatel | `src/app/(site)/pravni/*`, Správa → Provozovatel a platby |
+| A5 | **Právní kontrola** obchodních podmínek (vč. čl. 3.1 Měsíční přístup a odstoupení od smlouvy), zásad ochrany osobních údajů a reklamačního řádu. Doplnit **sídlo a telefon** provozovatele | právník + provozovatel | `src/app/(site)/pravni/*`, Správa → Provozovatel a platby |
 | A6 | Znění **závěru a upozornění** v dokumentu (odpovědnost zpracovatele, rozsah) | odborník + právník | `src/server/documents/model.ts`, kap. 8 a 9 |
 
 ## B. Přístupy a integrace (čekají na údaje)
 
 | # | Úkol | Stav |
 |---|---|---|
-| B1 | **Comgate**: smlouva, propojení obchodu (Merchant ID, Secret, URL, IP adresy Renderu), test, ostrý režim, **aktivace opakovaných plateb**, GitHub secrets pro plánovanou úlohu | Integrace hotová a otestovaná proti simulované bráně a simulovaným odpovědím API Comgate (docs/comgate.md) |
+| B1 | **Comgate**: smlouva, propojení obchodu (Merchant ID, Secret, URL, IP adresy Renderu), test, ostrý režim | Integrace hotová a otestovaná proti simulované bráně a simulovaným odpovědím API Comgate (docs/comgate.md) |
 | B2 | **Hosting**: Render | Nasazeno na https://aronline.onrender.com, nasazení po CI přes deploy hook |
 | B3 | **GitHub** | Hotovo: kód je v repozitáři `fholesz-666/ARONLINE`, CI (lint, typy, testy, build, E2E) prochází. Workflow Deploy běží po úspěšném CI, ale bez tajemství `RENDER_DEPLOY_HOOK_URL` nic nenasazuje |
 | B4 | **SMTP** pro e-maily z `info@aronline.cz` (ověření e-mailu, obnova hesla, platební údaje, doklady v příloze) + SPF/DKIM | Nenastaveno – schránka u hostingu domény nebo transakční služba (např. Brevo). EmailJS nevhodný (odesílá z prohlížeče) |
@@ -31,12 +31,12 @@ Seznam je seřazený podle důležitosti. Bez bodů A1–A3 nelze aplikaci komer
 
 | # | Otázka | Výchozí návrh v aplikaci |
 |---|---|---|
-| C1 | Limity předplatného | Profesionální: 30 analýz měsíčně, 1 uživatel. Firemní: 150 analýz, 5 uživatelů |
+| C1 | Limity měsíčního přístupu | Profesionální: 30 analýz měsíčně, 1 uživatel. Firemní: 150 analýz, 5 uživatelů |
 | C2 | Rozsah náhledu před zaplacením | Souhrn: rizika, verdikt a dominantní složky (`PREVIEW_DETAIL=summary`) |
 | C3 | Co je „jedna analýza“ | Jeden objekt. Po odemčení se zamyká adresa, poloha a parcela |
 | C4 | Platnost kreditů z balíčku | Bez omezení |
 | C5 | **Účetní doklady** | Platební brána faktury nevystavuje. Je nutné napojit fakturaci (např. Fakturoid / iDoklad) nebo vystavovat doklady ručně. **Neimplementováno** |
-| C6 | Ceny | 149 Kč / 1 490 Kč / 499 Kč měsíčně / 1 990 Kč měsíčně (lze měnit v sekci Správa) |
+| C6 | Ceny | 149 Kč / 990 Kč / 499 Kč za měsíc / 1 990 Kč za měsíc (lze měnit v sekci Správa) |
 
 ## D. Odborná data, která aplikace nemá
 

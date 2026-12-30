@@ -28,7 +28,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   });
   if (!member) notFound();
   const settings = await getSettings();
-  const snap = order.productSnapshot as { name: string };
+  const snap = order.productSnapshot as { name: string; type?: string };
   const invs = await db.query.invoices.findMany({ where: eq(invoices.orderId, order.id) });
   const due = new Date(order.createdAt.getTime() + settings.bank.dueDays * 86_400_000);
   const qrText =
@@ -42,7 +42,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
     <div className="mx-auto max-w-3xl px-4 py-8">
       <p className="text-sm">
         <Link className="link" href="/app/predplatne">
-          ← Předplatné a kredity
+          ← Nákup a kredity
         </Link>
       </p>
       <h1 className="mt-2 text-2xl">Objednávka {order.number}</h1>
@@ -53,8 +53,8 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       {order.status === "PAID" ? (
         <div className="mt-6 space-y-3">
           <Notice tone="ok" title="Zaplaceno">
-            Platba byla přijata{order.paidAt ? ` ${order.paidAt.toLocaleDateString("cs-CZ")}` : ""}. Kredit je připsán
-            {order.projectId ? " a analýza je odemčená" : ""}.
+            Platba byla přijata{order.paidAt ? ` ${order.paidAt.toLocaleDateString("cs-CZ")}` : ""}.{" "}
+            {snap.type === "SUBSCRIPTION" ? "Měsíční přístup je aktivní." : order.projectId ? "Analýza je odemčená." : "Kredity jsou připsané."}
           </Notice>
           {invs.map((i) => (
             <p key={i.id}>
@@ -83,7 +83,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
             <h2 className="text-lg">Zaplaťte QR kódem</h2>
             <p className="mt-1 text-sm text-ink-soft">
               Naskenujte QR kód v bankovní aplikaci – částka, účet i variabilní symbol se vyplní samy. Pošlete prosím jako <strong>okamžitou platbu</strong>,
-              {order.projectId ? " analýzu odemkneme" : " kredity připíšeme"} hned, jak platbu na účtu uvidíme, a pošleme vám doklad e-mailem.
+              {order.projectId ? " analýzu odemkneme" : snap.type === "SUBSCRIPTION" ? " měsíc spustíme" : " kredity připíšeme"} hned, jak platbu na účtu uvidíme, a pošleme vám doklad e-mailem.
             </p>
             <dl className="mt-3 grid grid-cols-[9rem_1fr] gap-y-1.5 text-sm">
               <dt className="text-ink-soft">Částka</dt>

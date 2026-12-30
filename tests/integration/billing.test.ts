@@ -43,7 +43,6 @@ async function pay(u: TestUser, productCode: string, projectId?: string, state: 
     emailVerified: true,
     productCode,
     projectId,
-    recurrenceConsent: true,
   });
   const pid = new URL(gwUrl).searchParams.get("id")!;
   m.mock.MockGateway.setState(pid, state);
@@ -232,120 +231,110 @@ describe("kredity, odemykání a platby (mock brána)", () => {
   });
 });
 
-describe("předplatné", () => {
+describe("měsíční přístup (bez automatického obnovení)", () => {
   let carol: TestUser;
-  let parentPid: string;
+  const rows = () =>
+    db.query.subscriptions.findMany({ where: eq(m.schema.subscriptions.workspaceId, carol.workspaceId), orderBy: (t, { asc }) => [asc(t.currentPeriodStart)] });
+  /** Posune všechna období uživatele do minulosti. */
+  async function shift(ms: number) {
+    for (const r of await rows()) {
+      await db
+        .update(m.schema.subscriptions)
+        .set({ currentPeriodStart: new Date(r.currentPeriodStart!.getTime() - ms), currentPeriodEnd: new Date(r.currentPeriodEnd!.getTime() - ms) })
+        .where(eq(m.schema.subscriptions.id, r.id));
+    }
+  }
+  const DAY = 86400_000;
 
   beforeAll(async () => {
     carol = await makeUser("carol@example.cz", "Carol");
   });
 
-  it("aktivace po zaplacení a odemykání bez kreditů", async () => {
+  it("nezaplacená nebo zrušená objednávka přístup nezaloží", async () => {
+    await pay(carol, "SUB_PRO", undefined, "CANCELED");
+    expect(await rows()).toHaveLength(0);
+    expect(await m.billing.activeSubscription(carol.workspaceId)).toBeNull();
+  });
+
+  it("po zaplacení běží jeden měsíc a odemyká bez kreditů; platba není opakovaná a opakovaná notifikace nic nepřidá", async () => {
     const { pid } = await pay(carol, "SUB_PRO");
-    parentPid = pid;
-    const sub = await m.billing.activeSubscription(carol.workspaceId);
-    expect(sub?.subscription.status).toBe("ACTIVE");
+    await m.payments.syncPayment(pid, "notify");
+    expect(m.mock.MockGateway.get(pid)?.initRecurring).toBe(false);
+    const all = await rows();
+    expect(all).toHaveLength(1);
+    const days = (all[0].currentPeriodEnd!.getTime() - all[0].currentPeriodStart!.getTime()) / DAY;
+    expect(days).toBeGreaterThanOrEqual(28);
+    expect(days).toBeLessThanOrEqual(31);
     const p = await newProject(carol);
     const unlock = await m.billing.unlockProject({ workspaceId: carol.workspaceId, projectId: p.id, userId: carol.id });
     expect(unlock.source).toBe("SUBSCRIPTION");
     expect(await m.billing.creditBalance(carol.workspaceId)).toBe(0);
   });
 
-  it("druhé předplatné nelze koupit, dokud první běží", async () => {
-    await expect(
-      m.payments.createOrder({
-        workspaceId: carol.workspaceId,
-        userId: carol.id,
-        userEmail: carol.email,
-        emailVerified: true,
-        productCode: "SUB_COMPANY",
-      }),
-    ).rejects.toMatchObject({ status: 409 });
+  it("jiný tarif nelze koupit, dokud současný běží", async () => {
+    await expect(pay(carol, "SUB_COMPANY")).rejects.toMatchObject({ status: 409 });
   });
 
-  async function periodEndsIn(ms: number) {
-    await db
-      .update(m.schema.subscriptions)
-      .set({ currentPeriodEnd: new Date(Date.now() + ms) })
-      .where(eq(m.schema.subscriptions.workspaceId, carol.workspaceId));
-    return (await m.billing.activeSubscription(carol.workspaceId))!.subscription.currentPeriodEnd!;
-  }
-
-  it("obnovu strhává aplikace až v posledních hodinách období", async () => {
-    await periodEndsIn(5 * 86400_000);
-    const r = await m.payments.chargeDueSubscriptions();
-    expect(r.filter((x) => x.kind === "charged")).toHaveLength(0);
-  });
-
-  it("automatická obnova prodlouží období (opakovaná úloha i notifikace jen jednou)", async () => {
-    const before = await periodEndsIn(3600_000);
-    const r1 = await m.payments.chargeDueSubscriptions();
-    expect(r1.filter((x) => x.kind === "charged")).toHaveLength(1);
-    // druhé spuštění úlohy už nic nestrhne (období se posunulo)
-    const r2 = await m.payments.chargeDueSubscriptions();
-    expect(r2.filter((x) => x.kind === "charged")).toHaveLength(0);
-    // opakovaná notifikace k obnovovací platbě nic znovu nepřipíše
-    const child = await db.query.payments.findFirst({
-      where: (p, { and, eq: e }) => and(e(p.parentProviderPaymentId, parentPid), e(p.isRecurrence, true)),
-    });
-    await m.payments.syncPayment(child!.providerPaymentId, "notify");
-    const after = (await m.billing.activeSubscription(carol.workspaceId))!.subscription.currentPeriodEnd!;
-    const days = (after.getTime() - before.getTime()) / 86400000;
-    expect(days).toBeGreaterThanOrEqual(28);
-    expect(days).toBeLessThanOrEqual(31);
-  });
-
-  it("nepodařené stržení: nejvýš 3 pokusy, pak předplatné po konci období propadne", async () => {
-    m.mock.MockGateway.setNextRecurring("ERROR");
-    try {
-      await periodEndsIn(3600_000);
-      const sub = (await m.billing.activeSubscription(carol.workspaceId))!.subscription;
-      const r1 = await m.payments.chargeDueSubscriptions();
-      expect(r1.find((x) => x.subscriptionId === sub.id)?.kind).toBe("failed");
-      // hned další spuštění nic nezkouší (rozestup mezi pokusy)
-      expect((await m.payments.chargeDueSubscriptions()).find((x) => x.subscriptionId === sub.id)?.kind).toBe("skipped");
-      // další dva pokusy o den později
-      for (let i = 1; i <= 2; i++) {
-        const r = await m.payments.chargeDueSubscriptions(new Date(Date.now() + i * 21 * 3600_000));
-        expect(r.find((x) => x.subscriptionId === sub.id)?.kind).toBe("failed");
-      }
-      // po vyčerpání pokusů a konci období propadne
-      const r4 = await m.payments.chargeDueSubscriptions(new Date(Date.now() + 3 * 86400_000));
-      expect(r4.find((x) => x.subscriptionId === sub.id)?.kind).toBe("expired");
-      const after = await db.query.subscriptions.findFirst({ where: eq(m.schema.subscriptions.id, sub.id) });
-      expect(after?.status).toBe("EXPIRED");
-      // pro další testy obnovit
-      await db
-        .update(m.schema.subscriptions)
-        .set({ status: "ACTIVE", renewalAttempts: 0, renewalPeriodEnd: null, lastRenewalAttemptAt: null, currentPeriodEnd: new Date(Date.now() + 20 * 86400_000) })
-        .where(eq(m.schema.subscriptions.id, sub.id));
-    } finally {
-      m.mock.MockGateway.setNextRecurring(null);
-    }
-  });
-
-  it("limit odemčení za období – pak je potřeba kredit", async () => {
+  it("limit odemčení za měsíc – pak je potřeba kredit", async () => {
     await db.update(m.schema.products).set({ unlocksPerPeriod: 1 }).where(eq(m.schema.products.code, "SUB_PRO"));
     const p = await newProject(carol, "Druhý");
-    await expect(m.billing.unlockProject({ workspaceId: carol.workspaceId, projectId: p.id, userId: carol.id })).rejects.toMatchObject({
-      status: 402,
-    });
+    await expect(m.billing.unlockProject({ workspaceId: carol.workspaceId, projectId: p.id, userId: carol.id })).rejects.toMatchObject({ status: 402 });
+  });
+
+  it("prodloužení předem naváže na konec a nový limit začne až s novým měsícem", async () => {
+    await pay(carol, "SUB_PRO");
+    const [a, b] = await rows();
+    expect(b.currentPeriodStart).toEqual(a.currentPeriodEnd);
+    expect(await m.billing.accessPaidUntil(carol.workspaceId)).toEqual(b.currentPeriodEnd);
+    expect((await m.billing.activeSubscription(carol.workspaceId))?.subscription.id).toBe(a.id);
+    const p = await newProject(carol, "Třetí");
+    await expect(m.billing.unlockProject({ workspaceId: carol.workspaceId, projectId: p.id, userId: carol.id })).rejects.toMatchObject({ status: 402 });
+    // o měsíc později
+    await shift(a.currentPeriodEnd!.getTime() - Date.now() + 1000);
+    expect((await m.billing.activeSubscription(carol.workspaceId))?.subscription.id).toBe(b.id);
+    expect((await m.billing.unlockProject({ workspaceId: carol.workspaceId, projectId: p.id, userId: carol.id })).source).toBe("SUBSCRIPTION");
     await db.update(m.schema.products).set({ unlocksPerPeriod: 30 }).where(eq(m.schema.products.code, "SUB_PRO"));
   });
 
-  it("zrušení: zastaví opakování, předplatné platí do konce období", async () => {
-    await m.payments.cancelSubscription(carol.workspaceId, carol.id);
-    const sub = await m.billing.activeSubscription(carol.workspaceId);
-    expect(sub?.subscription.status).toBe("CANCELED");
-    // zrušené předplatné už aplikace nestrhává
-    await periodEndsIn(3600_000);
-    expect((await m.payments.chargeDueSubscriptions()).filter((x) => x.kind === "charged")).toHaveLength(0);
-    // po konci období už neplatí
-    await db
-      .update(m.schema.subscriptions)
-      .set({ currentPeriodEnd: new Date(Date.now() - 1000) })
-      .where(eq(m.schema.subscriptions.workspaceId, carol.workspaceId));
+  it("upozornění přijde jednou, 5 dní před koncem, a ne tomu, kdo už prodloužil", async () => {
+    const sent = () => testOutbox.filter((x) => x.to === carol.email && x.subject.includes("končí"));
+    const { testOutbox } = await import("@/server/mail");
+    await m.payments.remindExpiringAccess();
+    expect(sent()).toHaveLength(0);
+    const last = (await rows()).at(-1)!;
+    await shift(last.currentPeriodEnd!.getTime() - Date.now() - 4 * DAY);
+    await m.payments.remindExpiringAccess();
+    await m.payments.remindExpiringAccess();
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0].text).toContain("499 Kč");
+    expect(sent()[0].text).toContain("/app/predplatne");
+    // prodloužený měsíc: další upozornění se váže až k novému konci
+    await pay(carol, "SUB_PRO");
+    await db.update(m.schema.subscriptions).set({ reminderSentAt: null }).where(eq(m.schema.subscriptions.id, last.id));
+    await m.payments.remindExpiringAccess();
+    expect(sent()).toHaveLength(1);
+  });
+
+  it("po konci se nic nestrhne, přístup skončí a odemčené analýzy zůstanou; pak lze koupit jiný tarif", async () => {
+    const until = (await m.billing.accessPaidUntil(carol.workspaceId))!;
+    await shift(until.getTime() - Date.now() + 1000);
+    const before = (await db.query.payments.findMany()).length;
+    await m.payments.remindExpiringAccess();
+    await m.payments.syncPendingPayments();
+    expect((await db.query.payments.findMany()).length).toBe(before);
     expect(await m.billing.activeSubscription(carol.workspaceId)).toBeNull();
+    const unlocked = await db.query.projectUnlocks.findMany({ where: eq(m.schema.projectUnlocks.workspaceId, carol.workspaceId) });
+    expect(unlocked).toHaveLength(2);
+    await pay(carol, "SUB_COMPANY");
+    expect((await m.billing.activeSubscription(carol.workspaceId))?.product.maxMembers).toBe(5);
+  });
+
+  it("vrácení platby měsíční přístup ukončí", async () => {
+    const eda = await makeUser("eda@example.cz", "Eda");
+    const { orderId } = await pay(eda, "SUB_PRO");
+    expect(await m.billing.activeSubscription(eda.workspaceId)).not.toBeNull();
+    await m.payments.refundCardPayment(orderId, eda.id);
+    expect(await m.billing.activeSubscription(eda.workspaceId)).toBeNull();
   });
 });
 
@@ -380,15 +369,6 @@ describe("vrácení platby", () => {
     expect(await m.billing.creditBalance(eva.workspaceId)).toBe(0);
   });
 
-  it("den stržení předplatného se po kratším měsíci neposune", () => {
-    const d = (s: string) => new Date(s + "T10:00:00Z");
-    const anchor = d("2027-01-31");
-    expect(m.payments.nextPeriodEnd(null, anchor, 1)).toEqual(d("2027-02-28"));
-    expect(m.payments.nextPeriodEnd(anchor, d("2027-02-28"), 1)).toEqual(d("2027-03-31"));
-    expect(m.payments.nextPeriodEnd(anchor, d("2027-03-31"), 1)).toEqual(d("2027-04-30"));
-    // platba po výpadku na kotvu nenavazuje – období se počítá od ní
-    expect(m.payments.nextPeriodEnd(anchor, d("2027-05-05"), 1)).toEqual(d("2027-06-05"));
-  });
 });
 
 describe.skipIf(getVerificationSummaryForTest().fullyVerified)("blokace bez ověřeného jádra", () => {

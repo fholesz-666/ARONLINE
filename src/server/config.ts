@@ -23,11 +23,11 @@ const envSchema = z.object({
   COMGATE_MERCHANT: z.string().trim().optional(),
   /** Comgate – heslo (Secret) propojení obchodu. */
   COMGATE_SECRET: z.string().trim().optional(),
-  /** Povolit předplatné přes opakované platby Comgate (musí je aktivovat Comgate). */
+  /** Nepoužívá se – měsíční přístup se od 30. 12. 2026 automaticky neobnovuje. Zůstává kvůli nastavení na Renderu. */
   COMGATE_RECURRING_ENABLED: bool(false),
   /** Platební metody pro jednorázové platby (parametr method), výchozí ALL. */
   COMGATE_METHODS: z.string().trim().max(200).default("ALL"),
-  /** Tajný klíč pro plánované úlohy (obnova předplatného) volané z GitHub Actions. */
+  /** Tajný klíč pro ruční spuštění úloh plateb (POST /api/cron/payments). */
   CRON_SECRET: z.string().min(24).optional(),
   /** Blokovat platby a export, dokud není výpočetní jádro odborně ověřeno. */
   REQUIRE_VERIFIED_CORE: bool(true),

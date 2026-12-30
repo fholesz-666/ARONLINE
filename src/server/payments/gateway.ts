@@ -23,7 +23,7 @@ export interface CreatePaymentParams {
   returnUrl: string;
   /** Adresa pro předání výsledku na pozadí (push notifikace). */
   notifyUrl: string;
-  /** Založit opakovanou platbu (předplatné) – první platba kartou, další strhává aplikace. */
+  /** Založit opakovanou platbu – aplikace ji teď nepoužívá (měsíční přístup se sám neobnovuje). */
   initRecurring?: boolean;
 }
 

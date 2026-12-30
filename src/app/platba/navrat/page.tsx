@@ -79,7 +79,7 @@ export default async function PaymentReturnPage({ searchParams }: { searchParams
               ? "Protokol je v placené verzi – stáhněte si ho bez patičky, s logem a ve formátu DOCX."
               : order.projectId
                 ? "Analýza je odemčená – dokumentaci můžete stáhnout."
-                : "Kredity nebo předplatné jsou aktivní."}
+                : "Kredity nebo měsíční přístup jsou aktivní."}
           </Notice>
         )}
         {order && !paid && (state === "CANCELED" || state === "TIMEOUTED") && (

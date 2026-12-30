@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FvsolPromo } from "@/components/fvsol";
 import { getPublicProducts, PricingTable } from "@/components/pricing";
-import { PCI_NOTE, recurrenceTerms } from "@/config/recurrence";
-import { paymentsAvailable } from "@/server/payments/service";
+import { paymentsAvailable, REMIND_DAYS } from "@/server/payments/service";
 import { getProduct } from "@/server/services/billing";
 import { VV_PRODUCT_CODE } from "@/config/pricing";
 import { getSettings } from "@/server/services/settings";
 
 export const metadata: Metadata = {
   title: "Ceník analýzy rizika LPS – od 149 Kč",
-  description: "Ceny analýzy rizika ochrany před bleskem: jednorázová analýza 149 Kč i bez registrace, balíček 20 analýz, předplatné pro projektanty a firmy.",
+  description: "Ceny analýzy rizika ochrany před bleskem: jednorázová analýza 149 Kč i bez registrace, balíček 20 analýz, měsíční přístup pro projektanty a firmy bez závazku.",
   alternates: { canonical: "/cenik" },
 };
 export const dynamic = "force-dynamic";
@@ -21,13 +20,12 @@ export default async function PricingPage() {
   const vat = operator.vatPayer;
   const vv = await getProduct(VV_PRODUCT_CODE).catch(() => null);
   const cardAvailable = paymentsAvailable().available;
-  const subs = products.filter((p) => p.type === "SUBSCRIPTION");
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
       <h1 className="text-3xl">Ceník a podmínky tarifů</h1>
       <p className="mt-3 max-w-[70ch] text-ink-soft">
         {texts.pricingIntro} Registrace, vyplnění analýzy, výpočet a náhled výsledku jsou zdarma. Jednorázovou analýzu můžete koupit i bez registrace
-        (pokračovat jako host); balíčky a předplatné vyžadují účet.
+        (pokračovat jako host); balíčky a měsíční přístup vyžadují účet.
       </p>
       <div className="mt-8">
         <PricingTable products={products} />
@@ -52,11 +50,11 @@ export default async function PricingPage() {
             (nebo se přihlaste), vyplňte údaje o objektu a zobrazte si výsledek. V posledním kroku „Výsledek a dokumentace“ zaplatíte a stáhnete PDF a DOCX.
           </li>
           <li>
-            <strong>Balíček a předplatné:</strong>{" "}
+            <strong>Balíček a měsíční přístup:</strong>{" "}
             <Link className="link" href="/registrace?next=/app/predplatne">
               založte si účet
             </Link>
-            , potvrďte e-mail a objednejte v sekci Předplatné a kredity.
+            , potvrďte e-mail a objednejte v sekci Nákup a kredity.
           </li>
           <li>
             <strong>Dodání:</strong> elektronicky a bez poplatku – po platbě kartou obvykle během několika sekund, po platbě převodem po připsání na účet.
@@ -80,12 +78,13 @@ export default async function PricingPage() {
           </ul>
         </section>
         <section>
-          <h2 className="text-xl">Předplatné</h2>
+          <h2 className="text-xl">Měsíční přístup</h2>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-ink-soft">
-            <li>Předplatné se platí kartou formou opakované platby a obnovuje se automaticky každý měsíc ve stejné výši.</li>
-            <li>Zrušit ho můžete kdykoli v sekci Předplatné a kredity. Platí do konce zaplaceného období.</li>
-            <li>Měsíční limit analýz se počítá od data aktivace. Nevyčerpané analýzy se nepřevádějí. Po vyčerpání limitu můžete použít kredity.</li>
-            <li>Firemní předplatné umožňuje pozvat do pracovního prostoru další kolegy.</li>
+            <li>Zaplatíte jeden měsíc a můžete odemykat analýzy až do měsíčního limitu. Platí se kartou, QR kódem, přes banku nebo převodem.</li>
+            <li>Měsíc se sám neobnovuje a nic dalšího vám nestrhneme. {REMIND_DAYS} dní před koncem pošleme e-mail s odkazem na prodloužení.</li>
+            <li>Když prodloužíte dřív, nový měsíc se přičte až za ten současný.</li>
+            <li>Odemčené analýzy vám zůstanou i po skončení měsíce. Nevyčerpané analýzy se do dalšího měsíce nepřevádějí, po vyčerpání limitu můžete použít kredity.</li>
+            <li>Firemní měsíc umožňuje pozvat do pracovního prostoru další kolegy.</li>
           </ul>
         </section>
         <section>
@@ -107,8 +106,7 @@ export default async function PricingPage() {
             )}
             {bank.enabled && (
               <li>
-                Jednorázovou analýzu a balíček zaplatíte QR kódem v bankovní aplikaci (bankovní převod, ideálně okamžitá platba). Kredit se připíše po přijetí platby na
-                účet.
+                Zaplatit můžete i převodem přímo na náš účet (ideálně okamžitou platbou). Kredit nebo měsíc připíšeme po přijetí platby.
               </li>
             )}
             <li>Ke každé platbě se automaticky vystaví doklad (faktura), najdete ho v aplikaci a pošleme ho e-mailem.</li>
@@ -123,27 +121,6 @@ export default async function PricingPage() {
           </ul>
         </section>
       </div>
-      {subs.length > 0 && (
-        <section className="mt-12" id="opakovane-platby">
-          <h2 className="text-xl">Parametry opakované platby (předplatné)</h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {subs.map((p) => (
-              <div key={p.code} className="panel p-4 text-sm">
-                <p className="font-semibold">{p.name}</p>
-                <dl className="mt-2 grid gap-x-3 gap-y-1 sm:grid-cols-[10rem_1fr]">
-                  {recurrenceTerms({ productName: p.name, priceHaler: Math.round(p.priceCzk * 100), periodMonths: 1, contactEmail: operator.email }).map((t) => (
-                    <div key={t.label} className="contents">
-                      <dt className="text-ink-soft">{t.label}</dt>
-                      <dd>{t.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            ))}
-          </div>
-          <p className="mt-3 max-w-[80ch] text-sm text-ink-soft">{PCI_NOTE} Souhlas s opakovanou platbou udělujete zaškrtnutím před platbou; založení opakované platby vám potvrdíme e-mailem.</p>
-        </section>
-      )}
       <p className="mt-10 text-sm text-muted">
         Podrobné podmínky najdete v{" "}
         <Link className="link" href="/pravni/obchodni-podminky">

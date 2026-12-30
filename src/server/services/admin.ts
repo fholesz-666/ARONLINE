@@ -3,7 +3,7 @@
  * Všechny funkce volat jen po requireAdmin().
  */
 import { randomUUID } from "node:crypto";
-import { and, count, desc, eq, gte, ilike, inArray, isNull, or, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, inArray, isNull, lte, or, sql, sum } from "drizzle-orm";
 import { audit } from "../audit";
 import { getDb } from "../db";
 import { creditLedger, invoices, memberships, orders, projects, sessions, subscriptions, users, workspaces } from "../db/schema";
@@ -22,7 +22,7 @@ export async function adminOverview() {
     db.select({ n: count(), total: sum(orders.amountHaler) }).from(orders).where(and(eq(orders.status, "PAID"), gte(orders.paidAt, monthStart))),
     db.select({ n: count() }).from(orders).where(and(eq(orders.status, "PENDING"), eq(orders.paymentMethod, "BANK"))),
     db.select({ n: count(), total: sum(invoices.totalHaler) }).from(invoices).where(and(gte(invoices.issuedAt, monthStart), isNull(invoices.canceledAt))),
-    db.select({ n: count() }).from(subscriptions).where(eq(subscriptions.status, "ACTIVE")),
+    db.select({ n: count() }).from(subscriptions).where(and(eq(subscriptions.status, "ACTIVE"), lte(subscriptions.currentPeriodStart, new Date()), gte(subscriptions.currentPeriodEnd, new Date()))),
     db.select({ n: count() }).from(projects).where(isNull(projects.deletedAt)),
   ]);
   return {

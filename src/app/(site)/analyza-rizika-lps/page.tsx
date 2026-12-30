@@ -86,7 +86,7 @@ export default function LpsRiskPage() {
         <li>nic neinstalujete, funguje v prohlížeči na počítači i tabletu,</li>
         <li>dokument v editovatelném DOCX i PDF s vaším razítkem, logem a celou stopou výpočtu,</li>
         <li>každá hodnota má zdroj (tabulka nebo rovnice normy), výpočet je dohledatelný,</li>
-        <li>platíte jen za hotovou analýzu – jednorázově bez registrace, nebo balíček a předplatné pro firmy.</li>
+        <li>platíte jen za hotovou analýzu – jednorázově bez registrace, nebo balíček či měsíční přístup.</li>
       </ul>
 
       <h2 className="mt-12 text-2xl">Na co nezapomenout</h2>

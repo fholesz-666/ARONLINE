@@ -1,12 +1,12 @@
 /**
- * Kredity, předplatné a odemykání projektů.
+ * Kredity, měsíční přístup a odemykání projektů.
  *
  * Obchodní pravidla (viz docs/architecture.md, kap. 3.4):
- * - Odemčení projektu je jednorázové a trvalé; spotřebuje 1 kredit nebo jde z aktivního předplatného.
+ * - Odemčení projektu je jednorázové a trvalé; spotřebuje 1 kredit nebo jde z měsíčního přístupu.
  * - Dvojímu odečtu brání unikátní klíč `unlock:<projectId>` a unikátní projectId v project_unlocks.
  * - Souběžná odemčení v jednom workspace serializuje advisory lock.
  */
-import { and, asc, count, eq, gt, gte, inArray, isNull, sql, sum } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, inArray, isNull, lte, sql, sum } from "drizzle-orm";
 import { DEFAULT_PRODUCTS, isAnalysisProduct } from "@/config/pricing";
 import { getVerificationSummary } from "@/core/risk/methodologies/csn-en-62305-2-ed2/verification";
 import { audit } from "../audit";
@@ -103,6 +103,15 @@ export interface ActiveSubscription {
   product: ProductRow;
 }
 
+/** Do kdy má prostor zaplaceno včetně období koupených předem. */
+export async function accessPaidUntil(workspaceId: string, now = new Date()): Promise<Date | null> {
+  const row = await getDb().query.subscriptions.findFirst({
+    where: and(eq(subscriptions.workspaceId, workspaceId), eq(subscriptions.status, "ACTIVE"), gt(subscriptions.currentPeriodEnd, now)),
+    orderBy: (t, { desc }) => [desc(t.currentPeriodEnd)],
+  });
+  return row?.currentPeriodEnd ?? null;
+}
+
 export async function activeSubscription(workspaceId: string, now = new Date(), tx?: Tx): Promise<ActiveSubscription | null> {
   const db = tx ?? getDb();
   const rows = await db
@@ -113,9 +122,12 @@ export async function activeSubscription(workspaceId: string, now = new Date(), 
       and(
         eq(subscriptions.workspaceId, workspaceId),
         inArray(subscriptions.status, ["ACTIVE", "CANCELED"]),
+        // období koupené předem začne až po skončení předchozího
+        lte(subscriptions.currentPeriodStart, now),
         gt(subscriptions.currentPeriodEnd, now),
       ),
     )
+    .orderBy(asc(subscriptions.currentPeriodEnd))
     .limit(1);
   return rows[0] ?? null;
 }
@@ -206,8 +218,8 @@ export async function unlockProjectTx(
     if (balance < 1) {
       throw paymentRequired(
         sub
-          ? "Limit analýz v aktuálním období předplatného je vyčerpán a nemáte žádný kredit."
-          : "Pro stažení dokumentace je potřeba zakoupit analýzu, balíček nebo předplatné.",
+          ? "Limit analýz v měsíčním přístupu je vyčerpán a nemáte žádný kredit."
+          : "Pro stažení dokumentace je potřeba zakoupit analýzu, balíček nebo měsíční přístup.",
       );
     }
     const [entry] = await tx

@@ -39,8 +39,7 @@ export default async function AdminPage() {
             {cfg.PAYMENTS_MODE !== "mock" && !cfg.comgateConfigured ? " – chybí COMGATE_MERCHANT / COMGATE_SECRET (platba kartou je vypnutá)" : ""}
           </li>
           <li>Platba převodem: {s.bank.enabled && s.bank.accountValid ? `zapnutá, účet ${s.bank.account}` : "vypnutá"}</li>
-          <li>Opakované platby (předplatné): {cfg.COMGATE_RECURRING_ENABLED || cfg.PAYMENTS_MODE === "mock" ? "povoleny" : "vypnuty"}</li>
-          <li>Plánovaná úloha plateb (obnova předplatného): {cfg.CRON_SECRET ? "nastavena (CRON_SECRET)" : "chybí CRON_SECRET – předplatné se nebude obnovovat"}</li>
+          <li>Úlohy plateb (upozornění na konec měsíce, dohledání plateb): spouští aplikace sama každou hodinu</li>
           <li>
             Ověření výpočetního jádra: {v.verified} / {v.total}
             {cfg.REQUIRE_VERIFIED_CORE && !v.fullyVerified ? " – placené exporty jsou blokovány" : ""}

@@ -5,7 +5,7 @@ import { FvsolPromo } from "@/components/fvsol";
 import { WITHDRAWAL_PATH } from "@/config/legal";
 import { getConfig } from "@/server/config";
 import { Operator } from "@/components/legal";
-import { COMGATE_NOTE, PCI_NOTE, RECURRENCE_MAX_MONTHS } from "@/config/recurrence";
+import { COMGATE_NOTE } from "@/config/comgate";
 import { getSettings } from "@/server/services/settings";
 
 export const metadata: Metadata = { title: "Obchodní podmínky" };
@@ -48,7 +48,7 @@ export default async function TermsPage() {
           Host si proto stažené dokumenty uloží. Host může kdykoli dokončit registraci – jeho analýzy i zaplacené dokumenty zůstanou zachovány.
         </li>
         <li>
-          <strong>Registrovaný uživatel.</strong> Balíčky analýz, předplatné, týmy a šablony vyžadují registraci. Uživatel odpovídá za pravdivost údajů a za ochranu
+          <strong>Registrovaný uživatel.</strong> Balíčky analýz, měsíční přístup, týmy a šablony vyžadují registraci. Uživatel odpovídá za pravdivost údajů a za ochranu
           přístupových údajů.
         </li>
         <li>Provozovatel může účet nebo přístup hosta zablokovat při porušení podmínek, zneužití služby nebo ohrožení bezpečnosti.</li>
@@ -58,11 +58,11 @@ export default async function TermsPage() {
       <ol>
         <li>
           <strong>Jednorázová analýza:</strong> zákazník se přihlásí nebo zvolí „Pokračovat jako host“, založí a vyplní analýzu, zdarma si zobrazí výsledek a v kroku
-          „Výsledek a dokumentace“ objedná odemčení dokumentace. <strong>Balíček a předplatné:</strong> registrovaný uživatel je objedná v sekci „Předplatné a kredity“.
+          „Výsledek a dokumentace“ objedná odemčení dokumentace. <strong>Balíček a měsíční přístup:</strong> registrovaný uživatel je objedná v sekci „Nákup a kredity“.
         </li>
         <li>Před odesláním objednávky zákazník vidí název produktu a konečnou cenu a může údaje zkontrolovat a opravit.</li>
         <li>
-          Objednávka se odesílá tlačítkem s uvedením platby (např. „Zaplatit kartou“) a zavazuje k zaplacení. Smlouva je uzavřena, jakmile služba objednávku přijme a
+          Objednávka se odesílá tlačítkem s uvedením platby (např. „Zaplatit online“) a zavazuje k zaplacení. Smlouva je uzavřena, jakmile služba objednávku přijme a
           zobrazí platební bránu nebo platební údaje pro převod. Smlouva se uzavírá v českém jazyce.
         </li>
         <li>Údaje o objednávce jsou uloženy u provozovatele, registrovaný uživatel je najde v aplikaci. Tyto podmínky si zákazník může uložit nebo vytisknout.</li>
@@ -76,24 +76,24 @@ export default async function TermsPage() {
           se poskytuje elektronicky, žádné náklady na dodání se neúčtují.
         </li>
         <li>
-          Platit lze <strong>platební kartou online</strong> (případně platebním tlačítkem banky) prostřednictvím platební brány Comgate
+          Platit lze <strong>platební kartou online</strong>, Apple Pay, Google Pay, QR platbou nebo platebním tlačítkem banky prostřednictvím platební brány Comgate
           {bank.enabled ? (
             <>
               {" "}
-              nebo <strong>bankovním převodem</strong> na účet provozovatele {bank.account} s variabilním symbolem uvedeným v objednávce (jen jednorázová analýza a balíček)
+              nebo <strong>bankovním převodem</strong> na účet provozovatele {bank.account} s variabilním symbolem uvedeným v objednávce
             </>
           ) : null}
           . Provozovatel nemá přístup k údajům o platebních kartách. {COMGATE_NOTE} Průběh platby a kontakty na Comgate
           jsou na stránce <Link href="/doprava-a-platba">Doprava a platba</Link>.
         </li>
         <li>
-          Jednorázová analýza a balíček analýz se hradí předem. Kredity se připíší po potvrzení platby platební bránou, u převodu po připsání platby na účet
+          Všechny služby se hradí předem. Kredity se připíší po potvrzení platby platební bránou, u převodu po připsání platby na účet
           provozovatele. Neuhrazená objednávka převodem se po uplynutí splatnosti může zrušit. Kredity nemají omezenou platnost, nejsou
           převoditelné mimo pracovní prostor a nelze je směnit za peníze.
         </li>
         <li>Úhrada se považuje za provedenou až potvrzením platby platební bránou nebo připsáním na účet; samotné přesměrování z brány není potvrzením platby.</li>
         <li>
-          Ke každé přijaté platbě (i k obnově předplatného) se automaticky vystaví doklad (faktura). Doklad je dostupný v aplikaci v sekci Předplatné a kredity
+          Ke každé přijaté platbě se automaticky vystaví doklad (faktura). Doklad je dostupný v aplikaci v sekci Nákup a kredity
           a zasílá se e-mailem.
         </li>
       </ol>
@@ -104,49 +104,26 @@ export default async function TermsPage() {
           Služba se dodává výhradně elektronicky. Dokumentace k odemčené analýze (PDF a DOCX) je ke stažení v aplikaci, nic se nezasílá poštou a dodání je bez poplatku.
         </li>
         <li>
-          Při platbě kartou se analýza, kredity nebo předplatné zpřístupní ihned po potvrzení platby bránou, obvykle během několika sekund. Při platbě převodem je
+          Při platbě přes platební bránu se analýza, kredity nebo měsíční přístup zpřístupní ihned po potvrzení platby bránou, obvykle během několika sekund. Při převodu na účet je
           zpřístupníme bez zbytečného odkladu po připsání platby na účet.
         </li>
       </ol>
 
-      <h3 id="opakovane-platby">3.1 Předplatné a opakované platby</h3>
+      <h3 id="mesicni-pristup">3.1 Měsíční přístup</h3>
       <ol>
         <li>
-          Předplatné se hradí výhradně platební kartou formou <strong>automatické opakované platby</strong> (platba kartou uloženou u platební brány Comgate a.s.). Důvodem opakované platby je
-          úhrada předplatného zvoleného tarifu.
+          Měsíční přístup (tarify Profesionální měsíc a Firemní měsíc) je jednorázově zaplacená služba na dobu jednoho měsíce. Během ní lze odemknout nejvýše tolik analýz,
+          kolik uvádí ceník u zvoleného tarifu. Nevyčerpané analýzy se do dalšího měsíce nepřevádějí.
         </li>
         <li>
-          První platba se provede při objednávce. Další platby strhává provozovatel z uložené karty automaticky <strong>jednou měsíčně</strong>, vždy v den odpovídající datu první platby
-          (frekvence i datum jsou fixní), a to <strong>v pevné výši ceny tarifu platné v okamžiku objednávky</strong>; tato částka je zároveň nejvyšší částkou jedné
-          opakované platby.
+          Měsíc začíná okamžikem připsání platby. Koupí-li zákazník další měsíc stejného tarifu před koncem toho současného, začne nový měsíc až po jeho skončení. Jiný tarif
+          lze koupit po skončení zaplaceného období.
         </li>
         <li>
-          Opakovaná platba se zakládá na dobu neurčitou do jejího zrušení, nejdéle však na {RECURRENCE_MAX_MONTHS / 12} let od založení.
+          <strong>Měsíční přístup se automaticky neobnovuje.</strong> Provozovatel si neukládá platební kartu a žádné další platby nestrhává. Přístup skončí uplynutím
+          zaplacené doby, vypovídat ho není třeba. Na blížící se konec provozovatel upozorní e-mailem; nedoručení upozornění nemá na dobu trvání přístupu vliv.
         </li>
-        <li>
-          Před založením opakované platby se zákazníkovi na samostatném místě objednávky zobrazí její parametry. Opakovaná platba se založí jen po výslovném
-          souhlasu zákazníka (zaškrtnutím) s jejími parametry a s uložením údajů o platební kartě u Comgate a.s. {PCI_NOTE} Souhlas včetně zobrazených parametrů, data
-          a času provozovatel uchovává po dobu trvání předplatného a nejméně 12 měsíců po jeho skončení.
-        </li>
-        <li>
-          Založení opakované platby provozovatel potvrdí zákazníkovi e-mailem nejpozději do 2 pracovních dnů. O každé další platbě zákazník obdrží e-mail s dokladem.
-        </li>
-        <li>
-          Provozovatel bude zákazníka informovat e-mailem nejméně 7 pracovních dní předem o jakékoli změně parametrů opakované platby (např. výše částky nebo
-          frekvence) a před stržením platby, pokud od předchozí opakované platby uplynulo více než 6 měsíců. Změna ceny tarifu v ceníku se na již založené opakované
-          platby nevztahuje.
-        </li>
-        <li>
-          <strong>Zrušení:</strong> zákazník může opakovanou platbu kdykoli zrušit v aplikaci tlačítkem „Zrušit předplatné“ v sekci Předplatné a kredity, nebo
-          e-mailem na <a href={`mailto:${operator.email}`}>{operator.email}</a>. Zrušením se okamžitě zastaví další platby; předplatné lze využívat do konce již
-          zaplaceného období a již uhrazená částka se nevrací. Tím není dotčeno právo spotřebitele odstoupit od smlouvy do 14 dnů (čl. 4). Zrušení provozovatel potvrdí
-          e-mailem.
-        </li>
-        <li>
-          Změnu nastavení opakované platby (např. změnu tarifu) lze provést zrušením stávajícího předplatného a objednáním nového, případně po dohodě e-mailem na{" "}
-          {operator.email}.
-        </li>
-        <li>Pokud se opakovanou platbu nepodaří strhnout ani po opakovaných pokusech, předplatné skončí uplynutím zaplaceného období.</li>
+        <li>Analýzy odemčené během měsíčního přístupu zůstávají zákazníkovi dostupné i po jeho skončení.</li>
       </ol>
 
       <h2>4. Odemčení analýzy</h2>
@@ -165,7 +142,7 @@ export default async function TermsPage() {
           <Link href={WITHDRAWAL_PATH}>Odstoupit od smlouvy</Link> (odkaz je v patičce webu) nebo e-mailem na {operator.email}. Přijetí odstoupení provozovatel potvrdí
           e-mailem a přijatou platbu vrátí do 14 dnů stejným platebním prostředkem. Odstoupit nelze od smlouvy o dodání digitálního obsahu, pokud byl obsah se souhlasem spotřebitele
           zpřístupněn před uplynutím lhůty (§ 1837 písm. l) občanského zákoníku): odemčením analýzy spotřebitel výslovně žádá o okamžité zpřístupnění dokumentace
-          a bere na vědomí, že tím u odemčené analýzy právo na odstoupení zaniká; potvrzení o tom dostane e-mailem. U balíčku se vrací poměrná část za nevyčerpané kredity, u předplatného poměrná část
+          a bere na vědomí, že tím u odemčené analýzy právo na odstoupení zaniká; potvrzení o tom dostane e-mailem. U balíčku se vrací poměrná část za nevyčerpané kredity, u měsíčního přístupu poměrná část
           za dny do odstoupení, pokud v něm dosud nebyla odemčena žádná analýza. Tím nejsou dotčena práva z vadného plnění (čl. 7).
         </li>
       </ol>
@@ -236,7 +213,7 @@ export default async function TermsPage() {
         </li>
         <li>
           Je-li odpovědnost provozovatele dána kogentním ustanovením právního předpisu, je vůči podnikateli omezena na výši ceny zaplacené za dotčenou analýzu, nebo za poslední
-          měsíc předplatného. Žádné ustanovení těchto podmínek neomezuje náhradu újmy způsobené člověku na jeho přirozených právech (zejména na životě a zdraví), újmy
+          zaplacený měsíc. Žádné ustanovení těchto podmínek neomezuje náhradu újmy způsobené člověku na jeho přirozených právech (zejména na životě a zdraví), újmy
           způsobené úmyslně nebo z hrubé nedbalosti ani zákonná práva spotřebitele, včetně práv z vadného plnění.
         </li>
       </ol>

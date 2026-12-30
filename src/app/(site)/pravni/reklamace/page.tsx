@@ -15,7 +15,7 @@ export default function ComplaintsPage() {
         <li>chybu aplikace nebo výpočetního jádra (výpočet neodpovídá zvolené metodice při správně zadaných vstupech),</li>
         <li>chybu při generování dokumentu (chybějící nebo poškozený obsah PDF/DOCX),</li>
         <li>zaplacenou analýzu, kterou nelze odemknout nebo stáhnout,</li>
-        <li>platbu, která byla stržena, ale nebyla připsána (kredit, odemčení, předplatné).</li>
+        <li>platbu, která byla stržena, ale nebyla připsána (kredit, odemčení, měsíční přístup).</li>
       </ul>
 
       <h2>2. Co není vadou služby</h2>
@@ -37,7 +37,7 @@ export default function ComplaintsPage() {
         </li>
         <li>
           Podnikatel uplatní reklamaci bez zbytečného odkladu, nejpozději do 6 měsíců od zaplacení dotčené analýzy. Spotřebitel může vytknout vadu, která se u jednorázově
-          zakoupené analýzy projeví do 2 let od zpřístupnění, u předplatného po celou dobu jeho trvání.
+          zakoupené analýzy projeví do 2 let od zpřístupnění, u měsíčního přístupu po celou dobu jeho trvání.
         </li>
       </ol>
 
@@ -56,7 +56,7 @@ export default function ComplaintsPage() {
       <h2>5a. Storno a odstoupení od smlouvy</h2>
       <ul>
         <li>Nezaplacenou objednávku můžete zrušit v aplikaci, nebo ji prostě nezaplatit – nic vám neúčtujeme.</li>
-        <li>Předplatné zrušíte kdykoli v sekci Předplatné a kredity; platí do konce zaplaceného období.</li>
+        <li>Měsíční přístup se sám neobnovuje, rušit ho nemusíte. Skončí uplynutím zaplaceného měsíce.</li>
         <li>
           Spotřebitel může do 14 dnů odstoupit od smlouvy funkcí <Link href={WITHDRAWAL_PATH}>Odstoupit od smlouvy</Link>. U odemčené analýzy toto právo zaniká, protože
           jde o digitální obsah zpřístupněný na žádost zákazníka (<Link href="/pravni/obchodni-podminky#odstoupeni">obchodní podmínky, čl. 4</Link>).

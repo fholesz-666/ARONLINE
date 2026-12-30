@@ -49,7 +49,7 @@ export default function RegisterPage() {
       <form onSubmit={submit} className="panel space-y-4 p-6" noValidate>
         <h1 className="text-2xl">Založit účet</h1>
         <p className="text-sm text-ink-soft">
-          Registrace je zdarma a je nutná pro balíčky analýz a předplatné.
+          Registrace je zdarma a je nutná pro balíčky analýz a měsíční přístup.
           Platíte až za stažení dokumentace.
         </p>
         {error && <Notice tone="error">{error}</Notice>}

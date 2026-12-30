@@ -45,7 +45,7 @@ export function PricingTable({ products, ctaHref = "/registrace?next=/app/predpl
             <h3 className="text-lg">{p.name}</h3>
             <p className="mt-2 whitespace-nowrap">
               <span className="text-[2rem] font-bold">{formatCzk(p.priceCzk)}</span>
-              {p.type === "SUBSCRIPTION" && <span> / měsíc</span>}
+              {p.type === "SUBSCRIPTION" && <span> na měsíc</span>}
             </p>
             <p className="mt-2 text-[0.95rem]">{p.description}</p>
             <p className="mt-2 text-sm font-semibold">{main ? "Bez registrace – jako host" : "Vyžaduje registraci"}</p>
@@ -55,7 +55,7 @@ export function PricingTable({ products, ctaHref = "/registrace?next=/app/predpl
               ))}
             </ul>
             <Link href={main ? "/prihlaseni?host=1" : ctaHref} className={`btn mt-6 ${main ? "btn-primary" : "btn-dark"}`}>
-              {p.type === "SUBSCRIPTION" ? "Objednat předplatné" : main ? "Začít analýzu" : "Koupit balíček"}
+              {p.type === "SUBSCRIPTION" ? "Koupit měsíc" : main ? "Začít analýzu" : "Koupit balíček"}
             </Link>
           </div>
         );

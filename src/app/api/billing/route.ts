@@ -2,8 +2,8 @@ import { isAdmin, requireMember } from "@/server/auth/session";
 import { listInvoices } from "@/server/services/invoices";
 import { getSettings } from "@/server/services/settings";
 import { handler, json } from "@/server/http";
-import { bankTransferAvailable, GUEST_PRODUCT_CODE, listOrders, paymentsAvailable, recurringAvailable } from "@/server/payments/service";
-import { activeSubscription, creditBalance, ledgerHistory, listProducts, subscriptionUnlocksUsed } from "@/server/services/billing";
+import { bankTransferAvailable, GUEST_PRODUCT_CODE, listOrders, paymentsAvailable } from "@/server/payments/service";
+import { accessPaidUntil, activeSubscription, creditBalance, ledgerHistory, listProducts, subscriptionUnlocksUsed } from "@/server/services/billing";
 
 export const GET = handler(async () => {
   const c = await requireMember();
@@ -15,16 +15,15 @@ export const GET = handler(async () => {
     /** Správce služby odemyká analýzy bez platby. */
     isAdmin: isAdmin(c),
     contactEmail: settings.operator.email,
-    // Host vidí jen jednorázovou analýzu; balíčky a předplatné vyžadují registraci.
+    // Host vidí jen jednorázovou analýzu; balíčky a měsíční přístup vyžadují registraci.
     products: c.user.isGuest ? all.filter((p) => p.code === GUEST_PRODUCT_CODE) : all,
     balance: await creditBalance(c.workspaceId),
     subscription: sub
       ? {
           productCode: sub.product.code,
           productName: sub.product.name,
-          status: sub.subscription.status,
           currentPeriodEnd: sub.subscription.currentPeriodEnd,
-          cancelAtPeriodEnd: sub.subscription.cancelAtPeriodEnd,
+          paidUntil: await accessPaidUntil(c.workspaceId),
           unlocksUsed: await subscriptionUnlocksUsed(sub),
           unlocksPerPeriod: sub.product.unlocksPerPeriod,
         }
@@ -49,7 +48,6 @@ export const GET = handler(async () => {
     })),
     ledger: await ledgerHistory(c.workspaceId),
     payments: paymentsAvailable(),
-    recurring: recurringAvailable(),
     bank: await bankTransferAvailable(),
   });
 });

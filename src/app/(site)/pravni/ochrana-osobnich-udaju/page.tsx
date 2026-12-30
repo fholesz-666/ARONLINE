@@ -47,6 +47,10 @@ export default function PrivacyPage() {
           oprávněný zájem provozovatele na prokázání sjednaných podmínek (po dobu 10 let).
         </li>
         <li>
+          <strong>Nahlédnutí provozovatele do analýz</strong> – provozovatel může otevřít uloženou analýzu, aby pomohl s dotazem nebo reklamací, dohledal chybu a zlepšoval
+          službu (oprávněný zájem). Do dat zákazníka tím nezasahuje a každé nahlédnutí se zaznamená. Podklady nepředává dál.
+        </li>
+        <li>
           <strong>Odstoupení od smlouvy a reklamace</strong> – jméno, e-mail, číslo objednávky a obsah podání. Účel: vyřízení podání (splnění právní povinnosti).
         </li>
       </ul>

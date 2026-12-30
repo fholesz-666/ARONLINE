@@ -217,4 +217,46 @@ describe("správa", () => {
     const u = await m.auth.authenticate("fholesz@gmail.com", "Bezpecne-heslo-123");
     expect(u?.role).toBe("ADMIN");
   });
+
+  it("darovaná analýza: zákazník ji odemkne bez kreditu, do té doby ji může upravit a platit nemusí", async () => {
+    const u = await makeUser("hanka@example.cz", "Hana");
+    const p = await m.projects.createProject({ workspaceId: u.workspaceId, userId: u.id, name: "Hala", buildingType: "industrial" });
+    m.mail.testOutbox.length = 0;
+    await m.admin.giftProject(p.id, admin.id);
+    await expect(m.admin.giftProject(p.id, admin.id)).rejects.toMatchObject({ status: 409 });
+    expect((await m.admin.listAllProjects({ q: "hanka@" }))[0]).toMatchObject({ name: "Hala", stage: "gifted", userEmail: "hanka@example.cz" });
+    // samotný dárek nic nezamkne ani nevydá
+    expect((await db.query.projects.findFirst({ where: eq(m.schema.projects.id, p.id) }))?.objectLockedAt).toBeNull();
+    expect(await m.billing.getUnlock(p.id)).toBeNull();
+    await expect(m.payments.createOrder({ ...base(u), productCode: "SINGLE", projectId: p.id })).rejects.toMatchObject({ status: 409 });
+    const unlock = await m.billing.unlockProject({ workspaceId: u.workspaceId, projectId: p.id, userId: u.id });
+    expect(unlock.source).toBe("ADMIN");
+    expect(await m.billing.creditBalance(u.workspaceId)).toBe(0);
+    expect((await m.admin.listAllProjects({ id: p.id }))[0].stage).toBe("unlocked");
+    // jiná analýza téhož zákazníka zdarma není
+    const other = await m.projects.createProject({ workspaceId: u.workspaceId, userId: u.id, name: "Druhá", buildingType: "industrial" });
+    await expect(m.billing.unlockProject({ workspaceId: u.workspaceId, projectId: other.id, userId: u.id })).rejects.toMatchObject({ status: 402 });
+  });
+
+  it("detail analýzy pro správce ukáže výpočet, zapíše nahlédnutí a data nezmění", async () => {
+    const u = await makeUser("ivan@example.cz", "Ivan");
+    const p = await m.projects.createProject({ workspaceId: u.workspaceId, userId: u.id, name: "Bez výpočtu", buildingType: "family_house" });
+    const d = await m.admin.adminProject(p.id, admin.id);
+    expect(d.report).toBeNull();
+    expect(d.missing.length).toBeGreaterThan(0);
+    const after = await db.query.projects.findFirst({ where: eq(m.schema.projects.id, p.id) });
+    expect(after?.version).toBe(p.version);
+    const log = await db.query.auditLogs.findMany({ where: eq(m.schema.auditLogs.action, "admin.project_viewed") });
+    expect(log.some((l) => l.userId === admin.id && (l.meta as { projectId: string }).projectId === p.id)).toBe(true);
+  });
+
+  it("e-mail od správce: jen registrovanému, s patičkou; předmět na jeden řádek", async () => {
+    const u = await makeUser("jana@example.cz", "Jana");
+    m.mail.testOutbox.length = 0;
+    expect(await m.admin.mailUser(u.id, { subject: "Zkouška", text: "Dobrý den, text zprávy." }, admin.id)).toBe(true);
+    expect(m.mail.testOutbox[0]).toMatchObject({ to: "jana@example.cz", subject: "Zkouška" });
+    expect(m.mail.testOutbox[0].text).toContain("/pravni/obchodni-podminky");
+    const { zAdminMail } = await import("@/server/services/admin-mail-schema");
+    expect(zAdminMail.safeParse({ subject: "Ahoj\nBcc: x@example.cz", text: "Dobrý den, text." }).success).toBe(false);
+  });
 });

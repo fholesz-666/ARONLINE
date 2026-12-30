@@ -126,7 +126,7 @@ export function StepResults({ data, update, project, issues, go, saveNow, onUnlo
   const u = view?.unprotected as { risks: Record<string, RiskRow> } | undefined;
   const losses = d ? Object.keys(d.risks) : [];
   const failing = losses.filter((l) => d!.risks[l].exceeds);
-  const canUnlockFree = billing && (billing.isAdmin || billing.balance > 0 || (billing.subscription && (billing.subscription.unlocksPerPeriod == null || billing.subscription.unlocksUsed < billing.subscription.unlocksPerPeriod)));
+  const canUnlockFree = billing && (project.gifted || billing.isAdmin || billing.balance > 0 || (billing.subscription && (billing.subscription.unlocksPerPeriod == null || billing.subscription.unlocksUsed < billing.subscription.unlocksPerPeriod)));
   const single = billing?.products.find((p) => p.code === "SINGLE");
 
   const loss = lossTab && losses.includes(lossTab) ? lossTab : (failing[0] ?? losses[0]);
@@ -397,7 +397,9 @@ export function StepResults({ data, update, project, issues, go, saveNow, onUnlo
             ) : canUnlockFree ? (
               <>
                 <p className="text-sm">
-                  {billing!.isAdmin
+                  {project.gifted
+                    ? "Tuto analýzu máte od nás zdarma, stačí ji odemknout."
+                    : billing!.isAdmin
                     ? "Účet správce – dokumentace se odemkne bez platby."
                     : billing!.subscription
                       ? `Odemčení proběhne v rámci tarifu ${billing!.subscription.productName}.`

@@ -189,8 +189,8 @@ export async function unlockProjectTx(
   if (!project) throw notFound("Projekt nebyl nalezen.");
 
   let unlock: typeof projectUnlocks.$inferSelect | undefined;
-  // Správce služby odemyká bez platby a bez odečtu kreditu (zdroj ADMIN, auditováno).
-  if (p.asAdmin) {
+  // Správce služby a analýza darovaná správcem: bez platby a bez odečtu kreditu (zdroj ADMIN, auditováno).
+  if (p.asAdmin || project.giftedAt) {
     [unlock] = await tx
       .insert(projectUnlocks)
       .values({ projectId: p.projectId, workspaceId: p.workspaceId, source: "ADMIN", userId: p.userId })

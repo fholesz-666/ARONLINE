@@ -140,6 +140,8 @@ export const mails = {
     subject: `Potvrzení o přijetí odstoupení od smlouvy – ${p.order}`,
     text: `Dobrý den,\n\npotvrzujeme, že jsme přijali vaše odstoupení od smlouvy.\n\nObsah podání:\nOznamuji, že odstupuji od smlouvy uzavřené na webu ${site()}.\nJméno: ${p.name}\nObjednávka: ${p.order}\nE-mail pro potvrzení: ${to}\nOdesláno: ${p.at}\n\nPodání posoudíme a ozveme se vám. Je-li odstoupení možné, vrátíme platbu do 14 dnů stejným způsobem, jakým byla zaplacena.\nPokud jste odstoupení neposlali vy, napište nám prosím na ${getConfig().OPERATOR_EMAIL}.${footer()}`,
   }),
+  /** Zpráva napsaná správcem ve Správě (dárek, kredity, podpora) – patička se doplní sama. */
+  fromAdmin: (to: string, subject: string, text: string): Mail => ({ to, subject, text: `${text.trim()}${footer()}` }),
   accessEnding: (to: string, productName: string, until: string, price: string | null): Mail => ({
     to,
     subject: `${productName} končí ${until} – ARONLINE`,

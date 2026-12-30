@@ -16,6 +16,8 @@ export interface LoadedProject {
   data: ProjectData;
   objectLockedAt: string | null;
   unlocked: boolean;
+  /** Správce dal analýzu zdarma */
+  gifted?: boolean;
 }
 
 /** Rozpracovaný vstup výpočtu (může být neúplný). */

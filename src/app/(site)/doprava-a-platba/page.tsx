@@ -41,10 +41,10 @@ export default async function PaymentPage() {
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         <section className="panel p-5">
           <h3 className="text-lg">Platební karta</h3>
-          <p className="mt-1 text-sm text-ink-soft">Visa a Mastercard</p>
+          <p className="mt-1 text-sm text-ink-soft">Visa, Mastercard, Apple Pay a Google Pay</p>
           <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-ink-soft">
             <li>Po odeslání objednávky vás přesměrujeme na zabezpečenou stránku Comgate.</li>
-            <li>Vyplníte číslo karty, platnost a kód CVV/CVC.</li>
+            <li>Vyplníte číslo karty, platnost a kód CVV/CVC, nebo zvolíte Apple Pay či Google Pay.</li>
             <li>Platbu potvrdíte způsobem, který používá vaše banka, například v mobilní aplikaci.</li>
             <li>Vrátíte se na ARONLINE a dokumentaci si stáhnete.</li>
           </ol>
@@ -58,8 +58,8 @@ export default async function PaymentPage() {
           <h3 className="text-lg">Platební tlačítko banky</h3>
           <p className="mt-1 text-sm text-ink-soft">Online převod z vašeho bankovnictví</p>
           <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-ink-soft">
-            <li>Na stránce Comgate vyberete svou banku.</li>
-            <li>Přihlásíte se do internetového nebo mobilního bankovnictví. Platební příkaz už je vyplněný.</li>
+            <li>Na stránce Comgate zvolíte bankovní převod a svou banku, nebo QR platbu.</li>
+            <li>Přihlásíte se do internetového bankovnictví, nebo v mobilu načtete QR kód. Platební příkaz už je vyplněný.</li>
             <li>Příkaz jen potvrdíte, údaje neměňte.</li>
             <li>Po potvrzení platby bankou se dokumentace odemkne.</li>
           </ol>

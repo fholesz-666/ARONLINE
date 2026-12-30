@@ -25,7 +25,7 @@ services:
       - key: APP_URL
         sync: false # https://aronline.cz (po připojení domény)
       - key: PAYMENTS_MODE
-        value: sandbox # po ověření přepnout na production
+        value: production # ostré platby Comgate (od 30. 12. 2026); sandbox = testovací
       - key: COMGATE_MERCHANT
         sync: false # Comgate → Propojení obchodu → Merchant ID
       - key: COMGATE_SECRET

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { VvAccountLink } from "@/components/vv/account-link";
+import { PaymentMethods } from "@/components/site-chrome";
 import { VvFooter, VvHeader } from "@/components/vv/chrome";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export default function VvLayout({ children }: { children: React.ReactNode }) {
     <div className="vv-theme">
       <VvHeader account={<VvAccountLink />} />
       <main>{children}</main>
-      <VvFooter />
+      <VvFooter payments={<PaymentMethods />} />
     </div>
   );
 }

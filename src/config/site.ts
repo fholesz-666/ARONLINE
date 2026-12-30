@@ -13,6 +13,7 @@ export const PUBLIC_PAGES: [string, number, "weekly" | "monthly" | "yearly"][] =
   ["/vnejsi-vlivy", 0.8, "monthly"],
   ["/casto-kladene-otazky", 0.7, "monthly"],
   ["/cenik", 0.8, "monthly"],
+  ["/doprava-a-platba", 0.4, "yearly"],
   ["/metodika", 0.6, "monthly"],
   ["/o-aplikaci", 0.4, "yearly"],
   ["/kontakty", 0.5, "yearly"],

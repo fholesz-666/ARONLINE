@@ -1,5 +1,8 @@
 # Platební brána Comgate
 
+**Stav 30. 12. 2026:** Comgate spustil ostrý provoz platebních tlačítek bank i karet Visa a Mastercard. Opakované platby (předplatné)
+zatím aktivované nejsou, `COMGATE_RECURRING_ENABLED=false`. Na Renderu musí být `PAYMENTS_MODE=production` a `APP_URL=https://aronline.cz`.
+
 Platby kartou (a Apple Pay, Google Pay, platební tlačítka bank) zpracovává **Comgate a.s.** přes REST API v2.0
 (<https://apidoc.comgate.cz/api/rest/>). GoPay už se nepoužívá, hodnota `GOPAY` v databázi zůstává jen kvůli starým záznamům.
 
@@ -88,6 +91,8 @@ Podle Comgate („Jak získat platební bránu“, „Loga a informace na webu�
 - popis a cenu služeb (ceník) a možnost objednávky,
 - obchodní podmínky, reklamační řád (vrácení, zrušení), zásady ochrany osobních údajů, platební a dodací podmínky,
 - zabezpečení HTTPS,
+- stránku **Doprava a platba** (`/doprava-a-platba`): poskytovatel brány s odkazem, popis platby kartou a tlačítkem banky, kontakty Comgate
+  (údaje v `src/config/comgate.ts`),
 - **loga Visa a Mastercard v patičce** (doporučeno i logo Comgate s odkazem na www.comgate.eu).
   Oficiální loga z balíčku Comgate (loga-komplet 11/2024) jsou v `public/platby/` (`visa.svg` – Visa Brandmark Blue,
   ořezaný jen prázdný okraj, `mastercard.svg` – mc_symbol, `comgate.svg` – cg-hor). Patička je použije automaticky.

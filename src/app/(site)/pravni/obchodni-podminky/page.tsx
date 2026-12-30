@@ -83,7 +83,8 @@ export default async function TermsPage() {
               nebo <strong>bankovním převodem</strong> na účet provozovatele {bank.account} s variabilním symbolem uvedeným v objednávce (jen jednorázová analýza a balíček)
             </>
           ) : null}
-          . Provozovatel nemá přístup k údajům o platebních kartách. {COMGATE_NOTE}
+          . Provozovatel nemá přístup k údajům o platebních kartách. {COMGATE_NOTE} Průběh platby a kontakty na Comgate
+          jsou na stránce <Link href="/doprava-a-platba">Doprava a platba</Link>.
         </li>
         <li>
           Jednorázová analýza a balíček analýz se hradí předem. Kredity se připíší po potvrzení platby platební bránou, u převodu po připsání platby na účet

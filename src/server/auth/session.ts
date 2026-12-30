@@ -12,6 +12,17 @@ export function sessionCookieName(): string {
   return getConfig().APP_URL.startsWith("https://") ? "__Host-aronline_sid" : "aronline_sid";
 }
 
+/**
+ * Relace z doby, kdy byla APP_URL omylem http:// (do 30. 12. 2026). Bez toho by hosté přišli o přístup ke svým analýzám.
+ * Relace platí 30 dní – po 31. 1. 2027 lze odstranit.
+ */
+const LEGACY_COOKIE = "aronline_sid";
+
+async function sessionToken(): Promise<string | undefined> {
+  const jar = await cookies();
+  return (jar.get(sessionCookieName()) ?? jar.get(LEGACY_COOKIE))?.value;
+}
+
 export async function startSession(userId: string, workspaceId: string | null) {
   const { token, expiresAt } = await createSessionRecord(userId, workspaceId);
   const jar = await cookies();
@@ -26,9 +37,13 @@ export async function startSession(userId: string, workspaceId: string | null) {
 
 export async function endSession() {
   const jar = await cookies();
-  const token = jar.get(sessionCookieName())?.value;
-  if (token) await deleteSession(token);
-  jar.delete(sessionCookieName());
+  const names = new Set([sessionCookieName(), LEGACY_COOKIE]);
+  for (const name of names) {
+    const token = jar.get(name)?.value;
+    if (token) await deleteSession(token);
+    // cookie s prefixem __Host- prohlížeč smaže jen s atributy Secure a Path=/
+    jar.set(name, "", { httpOnly: true, secure: name.startsWith("__Host-"), sameSite: "lax", path: "/", maxAge: 0 });
+  }
 }
 
 export interface Current {
@@ -39,8 +54,7 @@ export interface Current {
 
 /** Aktuálně přihlášený uživatel (v rámci jednoho požadavku se zjišťuje jen jednou). */
 export const getCurrent = cache(async (): Promise<Current | null> => {
-  const jar = await cookies();
-  const token = jar.get(sessionCookieName())?.value;
+  const token = await sessionToken();
   const row = await resolveSession(token);
   if (!row) return null;
   return { user: toPublicUser(row.user), sessionId: row.session.id, workspaceId: row.session.workspaceId };

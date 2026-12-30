@@ -121,8 +121,20 @@ describe("platba převodem a doklady", () => {
     expect(await m.invoices.listInvoices(dana.workspaceId)).toHaveLength(1);
   });
 
-  it("předplatné převodem nelze", async () => {
-    await expect(m.payments.createBankOrder({ ...base(dana), productCode: "SUB_PRO" })).rejects.toMatchObject({ status: 400 });
+  it("měsíční přístup převodem: začne až potvrzením platby a doklad uvádí období", async () => {
+    const u = await makeUser("gabriela@example.cz", "Gabriela");
+    const { orderId } = await m.payments.createBankOrder({ ...base(u), productCode: "SUB_PRO" });
+    const subs = () => db.query.subscriptions.findMany({ where: eq(m.schema.subscriptions.workspaceId, u.workspaceId) });
+    expect(await subs()).toHaveLength(0);
+    m.mail.testOutbox.length = 0;
+    await m.payments.confirmBankPayment(orderId, admin.id);
+    await m.payments.confirmBankPayment(orderId, admin.id);
+    expect(await subs()).toHaveLength(1);
+    const invs = await m.invoices.listInvoices(u.workspaceId);
+    expect(invs).toHaveLength(1);
+    expect((invs[0].items as { name: string }[])[0].name).toMatch(/období/);
+    const mail = m.mail.testOutbox.find((x) => x.subject.startsWith("Platba přijata"));
+    expect(mail?.text).toContain("Sám se neobnovuje");
   });
 
   it("platba kartou vystaví doklad s další číslem řady", async () => {
@@ -133,8 +145,8 @@ describe("platba převodem a doklady", () => {
     await m.payments.syncPayment(pid, "return");
     const invs = await m.invoices.listInvoices(dana.workspaceId);
     expect(invs).toHaveLength(2);
-    expect(invs.map((i) => i.seq).sort()).toEqual([1, 2]);
-    expect(invs.find((i) => i.seq === 2)?.paymentMethod).toBe("CARD");
+    expect(invs.map((i) => i.seq).sort()).toEqual([1, 3]); // č. 2 má objednávka Gabriely
+    expect(invs.find((i) => i.seq === 3)?.paymentMethod).toBe("CARD");
   });
 
   it("doklad stáhne jen člen prostoru nebo správce", async () => {
@@ -154,41 +166,6 @@ describe("platba převodem a doklady", () => {
     await m.payments.cancelPendingOrder(orderId, { userId: dana.id, workspaceId: dana.workspaceId, isAdmin: false });
     const o = await db.query.orders.findFirst({ where: eq(m.schema.orders.id, orderId) });
     expect(o?.status).toBe("CANCELED");
-  });
-});
-
-describe("opakované platby – souhlas (Comgate)", () => {
-  it("předplatné bez souhlasu nelze objednat; souhlas a parametry se uloží", async () => {
-    const u = await makeUser("gabriela@example.cz", "Gabriela");
-    await expect(m.payments.createOrder({ ...base(u), productCode: "SUB_PRO" })).rejects.toMatchObject({ status: 400 });
-    m.mail.testOutbox.length = 0;
-    const { gwUrl, orderId } = await m.payments.createOrder({ ...base(u), productCode: "SUB_PRO", recurrenceConsent: true, clientIp: "203.0.113.5" });
-    const order = await db.query.orders.findFirst({ where: eq(m.schema.orders.id, orderId) });
-    const rec = (order?.consents as { recurrence: { version: string; ip: string; terms: { label: string; value: string }[] } }).recurrence;
-    expect(rec.ip).toBe("203.0.113.5");
-    expect(rec.terms.map((t) => t.label)).toEqual(
-      expect.arrayContaining(["Důvod opakované platby", "Částka", "Frekvence a datum stržení", "Doba trvání", "Změna nastavení", "Zrušení"]),
-    );
-    const pid = new URL(gwUrl).searchParams.get("id")!;
-    expect(m.mock.MockGateway.get(pid)?.initRecurring).toBe(true);
-    m.mock.MockGateway.setState(pid, "PAID");
-    await m.payments.syncPayment(pid, "notify");
-    expect(m.mail.testOutbox.some((x) => x.subject.startsWith("Opakovaná platba založena"))).toBe(true);
-
-    // obnova předplatného (strhává aplikace před koncem období) → další doklad s obdobím
-    await db
-      .update(m.schema.subscriptions)
-      .set({ currentPeriodEnd: new Date(Date.now() + 3600_000) })
-      .where(eq(m.schema.subscriptions.workspaceId, u.workspaceId));
-    const renewed = await m.payments.chargeDueSubscriptions();
-    expect(renewed.filter((r) => r.kind === "charged")).toHaveLength(1);
-    const invs = await m.invoices.listInvoices(u.workspaceId);
-    expect(invs).toHaveLength(2);
-    expect((invs[0].items as { name: string }[])[0].name).toMatch(/období/);
-
-    m.mail.testOutbox.length = 0;
-    await m.payments.cancelSubscription(u.workspaceId, u.id);
-    expect(m.mail.testOutbox.some((x) => x.subject.startsWith("Předplatné zrušeno"))).toBe(true);
   });
 });
 

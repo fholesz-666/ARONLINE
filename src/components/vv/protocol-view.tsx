@@ -299,7 +299,7 @@ export function VvProtocolView({ id, price }: { id: string; price: number }) {
               )}
               {logoInput}
             </div>
-            <p className="mt-4 text-sm font-medium">2. Platba kartou</p>
+            <p className="mt-4 text-sm font-medium">2. Platba</p>
             <label className="field-label mt-2 block">
               E-mail pro doklad o platbě
               <input type="email" className="input mt-1 font-normal" value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} />
@@ -315,7 +315,7 @@ export function VvProtocolView({ id, price }: { id: string; price: number }) {
               </span>
             </label>
             <button type="button" className="vv-btn vv-btn-primary mt-3" disabled={busy !== null} onClick={() => void order()}>
-              {busy === "order" ? "Přesměrovávám na platbu…" : `Zaplatit ${price} Kč kartou`}
+              {busy === "order" ? "Přesměrovávám na platbu…" : `Zaplatit ${price} Kč online`}
             </button>
             <p className="mt-2 text-xs text-muted">Platbu zpracuje platební brána Comgate. Doklad o zaplacení přijde e-mailem.</p>
           </div>

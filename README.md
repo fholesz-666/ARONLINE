@@ -5,7 +5,7 @@
 - načíst budovu a okolí z dat ČÚZK (RÚIAN, výškopis),
 - provést výpočet řízení rizika podle **ČSN EN 62305-2 ed. 2** s úplnou stopou výpočtu,
 - vygenerovat dokumentaci s razítkem zpracovatele v **PDF** a editovatelném **DOCX**,
-- zpřístupnit dokumentaci až po **ověřené platbě** (Comgate), kreditu nebo předplatném.
+- zpřístupnit dokumentaci až po **ověřené platbě** (Comgate), kreditu nebo měsíčním přístupu.
 
 > **Stav výpočetního jádra:** normové tabulky a vzorce byly porovnány s textem ČSN EN 62305-2 ed. 2 včetně Z1 (74 / 74 položek, viz [docs/verification-checklist.md](docs/verification-checklist.md)). Před ostrým provozem doporučujeme nezávislou kontrolu autorizovanou osobou.
 >
@@ -21,8 +21,8 @@
 | [docs/verification-checklist.md](docs/verification-checklist.md) | Kontrolní seznam pro odborné ověření (generovaný) |
 | [docs/data-availability.md](docs/data-availability.md) | Co se načítá automaticky a co musí zadat projektant |
 | [docs/deployment.md](docs/deployment.md) | GitHub, nasazení na Render nebo VPS, doména, přechod do produkce |
-| [docs/comgate.md](docs/comgate.md) | Platební brána Comgate: nastavení, testovací a ostrý režim, předplatné, vrácení plateb |
-| [docs/admin.md](docs/admin.md) | Správa služby, doklady, platba převodem, podmínky opakovaných plateb |
+| [docs/comgate.md](docs/comgate.md) | Platební brána Comgate: nastavení, testovací a ostrý režim, vrácení plateb |
+| [docs/admin.md](docs/admin.md) | Správa služby, doklady, platba převodem, měsíční přístup |
 | [docs/external-apis.md](docs/external-apis.md) | Služby ČÚZK, mapové podklady, limity a cache |
 | [docs/backup.md](docs/backup.md) | Zálohování a obnova databáze |
 | [docs/costs.md](docs/costs.md) | Odhad měsíčních provozních nákladů |
@@ -84,7 +84,7 @@ src/
   server/
     db/                      schéma Drizzle, připojení, migrace, seed
     services/                účty, workspace, projekty, kredity, náhled
-    payments/                Comgate klient, simulovaná brána, zpracování plateb, obnova předplatného
+    payments/                Comgate klient, simulovaná brána, zpracování plateb, upozornění na konec měsíce
     geo/                     klient ČÚZK a zjištění objektu
     documents/               model dokumentu, export DOCX a PDF
   app/                       stránky a API (Next.js App Router)

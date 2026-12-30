@@ -53,7 +53,6 @@ export const POST = handler(async (req: Request, ctx: Ctx) => {
       isGuest: c.isGuest,
       productCode: VV_PRODUCT_CODE,
       vvProtocolId: protocol.id,
-      clientIp: clientIp(req),
     });
     return json({ ...r, redirect: r.gwUrl }, { status: 201 });
   } catch (e) {

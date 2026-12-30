@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { COMGATE, PAYMENT_PAGE_PATH } from "@/config/comgate";
-import { COMGATE_NOTE, PCI_NOTE } from "@/config/recurrence";
+import { COMGATE, COMGATE_NOTE, PAYMENT_PAGE_PATH, PCI_NOTE } from "@/config/comgate";
 import { getSettings } from "@/server/services/settings";
 
 export const metadata: Metadata = {
@@ -73,7 +72,7 @@ export default async function PaymentPage() {
           <section className="panel p-5 md:col-span-2">
             <h3 className="text-lg">Převod přímo na náš účet</h3>
             <p className="mt-2 text-ink-soft">
-              Jednorázovou analýzu a balíček zaplatíte i QR kódem nebo běžným převodem na účet provozovatele. Tato platba nejde přes Comgate. Uveďte variabilní symbol
+              Zaplatit můžete i QR kódem nebo běžným převodem na účet provozovatele. Tato platba nejde přes Comgate. Uveďte variabilní symbol
               z objednávky, podle něj platbu přiřadíme.
             </p>
           </section>

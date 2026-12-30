@@ -69,8 +69,7 @@ PostgreSQL 16 provozujte na stejném serveru (balíček `postgresql-16`) nebo ja
 
 - [ ] Výpočetní jádro odborně ověřeno (`verification.json`, všechny položky `verified`) – do té doby jsou platby blokovány.
 - [ ] Právní texty zkontrolované právníkem, doplněné údaje provozovatele.
-- [ ] Comgate: smlouva, propojení obchodu (Merchant ID, Secret, návratové URL, URL pro předání výsledku, IP adresy Renderu), aktivované opakované platby, `PAYMENTS_MODE=production`.
-- [ ] GitHub secrets `APP_URL` a `CRON_SECRET` (plánovaná úloha plateb – obnova předplatného).
+- [ ] Comgate: smlouva, propojení obchodu (Merchant ID, Secret, návratové URL, URL pro předání výsledku, IP adresy Renderu), `PAYMENTS_MODE=production`.
 - [ ] SMTP funkční (ověřovací e-mail dorazí, neskončí ve spamu – SPF/DKIM u domény).
 - [ ] `APP_ENV=production`, `APP_URL` s https, `REQUIRE_VERIFIED_CORE=true`.
 - [ ] Zálohy databáze nastavené a obnova vyzkoušená.

@@ -11,7 +11,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
     <div className="panel space-y-4 p-6">
       <h1 className="text-2xl">Ověření e-mailu</h1>
       {ok ? (
-        <Notice tone="ok">E-mail je ověřený. Můžete nakupovat analýzy a předplatné.</Notice>
+        <Notice tone="ok">E-mail je ověřený. Můžete nakupovat analýzy i měsíční přístup.</Notice>
       ) : (
         <Notice tone="error">Odkaz je neplatný nebo už byl použit. Nový odkaz si pošlete v aplikaci v sekci Profil.</Notice>
       )}

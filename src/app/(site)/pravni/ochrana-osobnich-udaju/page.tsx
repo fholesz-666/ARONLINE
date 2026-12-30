@@ -49,10 +49,6 @@ export default function PrivacyPage() {
         <li>
           <strong>Odstoupení od smlouvy a reklamace</strong> – jméno, e-mail, číslo objednávky a obsah podání. Účel: vyřízení podání (splnění právní povinnosti).
         </li>
-        <li>
-          <strong>Souhlas s opakovanou platbou</strong> – zobrazené parametry opakované platby, datum a čas souhlasu a IP adresa. Účel: prokázání souhlasu se
-          založením opakované platby (oprávněný zájem, požadavek platební brány); uchovává se po dobu předplatného a 12 měsíců po jeho skončení.
-        </li>
       </ul>
 
       <h2>3. Příjemci a zpracovatelé</h2>
@@ -75,7 +71,6 @@ export default function PrivacyPage() {
       <ul>
         <li>údaje účtu a projekty – po dobu existence účtu, poté smazání do 30 dnů (zálohy do 35 dnů),</li>
         <li>účetní doklady a objednávky – po dobu stanovenou právními předpisy (zpravidla 10 let),</li>
-        <li>souhlas s opakovanou platbou – po dobu předplatného a 12 měsíců po jeho skončení,</li>
         <li>bezpečnostní záznamy – 12 měsíců,</li>
         <li>účty hostů bez objednávky – 60 dnů od poslední aktivity,</li>
         <li>protokoly VV online – po dobu potřebnou pro opakované stažení a úpravy; na žádost je smažeme (zaplacené protokoly s objednávkou po dobu evidence dokladů).</li>

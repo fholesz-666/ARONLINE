@@ -65,10 +65,10 @@ Každý uživatel má osobní **workspace**. Firemní tarif = workspace typu COM
 |---|---|
 | Jednorázová analýza | +1 kredit a automatické odemčení vybraného projektu |
 | Balíček 20 analýz | +20 kreditů (bez expirace – lze změnit v konfiguraci) |
-| Profesionální předplatné | odemykání projektů bez kreditů po dobu předplatného, limit podle konfigurace |
-| Firemní předplatné | totéž + více členů workspace |
+| Profesionální měsíc | odemykání projektů bez kreditů po dobu jednoho měsíce, sám se neobnovuje, limit podle konfigurace |
+| Firemní měsíc | totéž + více členů workspace |
 
-- **Odemčení projektu** (`ProjectUnlock`) je jednorázové a trvalé. Spotřebuje 1 kredit, nebo jde z aktivního předplatného. Unikátní klíč `unlock:<projectId>` brání dvojímu odečtu. Po odemčení se **zamkne identifikace objektu** (adresa, souřadnice, parcela). Výpočet lze dál upravovat a exportovat bez dalšího kreditu. Jiný objekt = nový projekt.
+- **Odemčení projektu** (`ProjectUnlock`) je jednorázové a trvalé. Spotřebuje 1 kredit, nebo jde z měsíčního přístupu. Unikátní klíč `unlock:<projectId>` brání dvojímu odečtu. Po odemčení se **zamkne identifikace objektu** (adresa, souřadnice, parcela). Výpočet lze dál upravovat a exportovat bez dalšího kreditu. Jiný objekt = nový projekt.
 - **Kredit se připisuje jen po stavu PAID ověřeném dotazem na API Comgate** (notifikace nebo návrat z brány jen spouští ověření). Unikátní `idempotencyKey = payment:<goPayId>` v `CreditLedger` a zámek řádku platby brání dvojímu připsání.
 - Export (DOCX/PDF) server povolí jen při existujícím `ProjectUnlock`. Soubory se generují na požádání a neukládají se veřejně.
 - V produkci se platby a export **zablokují, dokud není výpočetní jádro odborně ověřeno** (`REQUIRE_VERIFIED_CORE=true`).

@@ -91,7 +91,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <aside className="space-y-5">
           <NewProjectForm types={BUILDING_TYPES.map((b) => ({ key: b.key, label: b.label, group: b.group }))} />
           <div className="panel p-4 text-sm">
-            <p className="font-semibold">Kredity a předplatné</p>
+            <p className="font-semibold">Kredity a měsíční přístup</p>
             <p className="mt-2">
               Zůstatek kreditů: <strong>{balance}</strong>
             </p>
@@ -100,7 +100,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 {sub.product.name} do {sub.subscription.currentPeriodEnd?.toLocaleDateString("cs-CZ")}
               </p>
             ) : (
-              <p className="mt-1 text-ink-soft">Bez předplatného</p>
+              <p className="mt-1 text-ink-soft">Bez zaplaceného měsíce</p>
             )}
             <Link href="/app/predplatne" className="link mt-2 inline-block">
               Koupit analýzy

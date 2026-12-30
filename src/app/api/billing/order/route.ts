@@ -2,7 +2,7 @@ import { LIABILITY_VERSION } from "@/config/liability";
 import { audit } from "@/server/audit";
 import { z } from "zod";
 import { requireMember } from "@/server/auth/session";
-import { clientIp, handler, HttpError, json, readJson } from "@/server/http";
+import { handler, HttpError, json, readJson } from "@/server/http";
 import { GatewayError } from "@/server/payments/gateway";
 import { createBankOrder, createOrder } from "@/server/payments/service";
 import { enforce, LIMITS } from "@/server/ratelimit";
@@ -21,8 +21,6 @@ export const POST = handler(async (req: Request) => {
       email: zEmail.optional(),
       /** Povinné u nákupu ke konkrétnímu projektu – prohlášení o odpovědnosti zpracovatele. */
       acceptLiability: z.boolean().optional(),
-      /** Povinné u předplatného – souhlas se založením opakované platby a uložením karty u Comgate. */
-      recurrenceConsent: z.boolean().optional(),
     }),
   );
   await enforce(`payment:${c.user.id}`, LIMITS.payment);
@@ -44,8 +42,6 @@ export const POST = handler(async (req: Request) => {
     isGuest: c.user.isGuest,
     productCode: body.productCode,
     projectId: body.projectId ?? null,
-    recurrenceConsent: body.recurrenceConsent,
-    clientIp: clientIp(req),
   };
   if (body.method === "BANK") {
     const r = await createBankOrder(input);

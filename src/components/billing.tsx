@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { WITHDRAWAL_PATH } from "@/config/legal";
-import { PCI_NOTE, RECURRENCE_CONSENT, recurrenceTerms } from "@/config/recurrence";
 import { api, ApiError } from "@/lib/api";
-import { Checkbox, Notice, Spinner } from "./ui";
+import { Notice, Spinner } from "./ui";
 
 interface Product {
   code: string;
@@ -13,7 +12,6 @@ interface Product {
   description: string;
   type: "ONE_TIME" | "SUBSCRIPTION";
   priceHaler: number;
-  periodMonths: number | null;
   features: string[];
 }
 
@@ -25,9 +23,10 @@ interface Billing {
   balance: number;
   subscription: null | {
     productName: string;
-    status: string;
     currentPeriodEnd: string;
-    cancelAtPeriodEnd: boolean;
+    /** Konec včetně měsíců zaplacených předem */
+    paidUntil: string | null;
+    productCode: string;
     unlocksUsed: number;
     unlocksPerPeriod: number | null;
   };
@@ -36,7 +35,6 @@ interface Billing {
   ledger: { id: string; delta: number; reason: string; note: string | null; createdAt: string }[];
   payments: { available: boolean; reason?: string };
   bank: { available: boolean; reason?: string };
-  recurring: boolean;
 }
 
 const ORDER_STATUS: Record<string, string> = { PENDING: "čeká na platbu", PAID: "zaplaceno", CANCELED: "zrušeno", FAILED: "chyba", REFUNDED: "vráceno" };
@@ -47,7 +45,7 @@ const czk = (h: number) => `${(h / 100).toLocaleString("cs-CZ")} Kč`;
 export async function startPayment(
   productCode: string,
   projectId?: string | null,
-  extra?: { email?: string; acceptLiability?: boolean; method?: "CARD" | "BANK"; recurrenceConsent?: boolean },
+  extra?: { email?: string; acceptLiability?: boolean; method?: "CARD" | "BANK" },
 ) {
   const r = await api<{ redirect: string }>("/api/billing/order", {
     body: { productCode, projectId: projectId ?? null, ...(extra ?? {}) },
@@ -55,51 +53,10 @@ export async function startPayment(
   window.location.href = r.redirect;
 }
 
-/** Parametry opakované platby + souhlas (pravidla karetních asociací pro opakované platby – odděleně od obchodních podmínek). */
-export function RecurrenceConsentBox({
-  product,
-  contactEmail,
-  consent,
-  onConsent,
-}: {
-  product: Pick<Product, "name" | "priceHaler" | "periodMonths">;
-  contactEmail: string;
-  consent: boolean;
-  onConsent: (v: boolean) => void;
-}) {
-  const terms = recurrenceTerms({ productName: product.name, priceHaler: product.priceHaler, periodMonths: product.periodMonths ?? 1, contactEmail });
-  return (
-    <div className="rounded-md border border-ink bg-sheet p-4 text-sm" data-testid="recurrence-terms">
-      <p className="font-semibold">Parametry opakované platby</p>
-      <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-[11rem_1fr]">
-        {terms.map((t) => (
-          <div key={t.label} className="contents">
-            <dt className="text-ink-soft">{t.label}</dt>
-            <dd>{t.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-3 text-xs text-ink-soft">{PCI_NOTE}</p>
-      <p className="mt-1 text-xs text-ink-soft">
-        Podrobnosti v{" "}
-        <Link className="link" href="/pravni/obchodni-podminky#opakovane-platby" target="_blank">
-          obchodních podmínkách (čl. Opakované platby)
-        </Link>
-        .
-      </p>
-      <div className="mt-3">
-        <Checkbox checked={consent} onChange={onConsent} label={<span>{RECURRENCE_CONSENT}</span>} />
-      </div>
-    </div>
-  );
-}
-
 export function BillingPanel() {
   const [b, setB] = useState<Billing | null>(null);
   const [msg, setMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [pendingSub, setPendingSub] = useState<string | null>(null);
-  const [recConsent, setRecConsent] = useState(false);
 
   const load = () => api<Billing>("/api/billing").then(setB);
   useEffect(() => {
@@ -107,6 +64,10 @@ export function BillingPanel() {
   }, []);
 
   if (!b) return <div className="mt-6"><Spinner /></div>;
+
+  // měsíc stejného tarifu lze prodloužit předem, jiný tarif až po skončení současného
+  const isExtension = (p: Product) => p.type === "SUBSCRIPTION" && b.subscription?.productCode === p.code;
+  const otherTariff = (p: Product) => p.type === "SUBSCRIPTION" && b.subscription != null && b.subscription.productCode !== p.code;
 
   return (
     <div className="mt-6 space-y-10">
@@ -135,42 +96,20 @@ export function BillingPanel() {
           <p className="mt-1 text-sm text-ink-soft">1 kredit = odemčení dokumentace jedné analýzy</p>
         </div>
         <div className="panel p-5">
-          <p className="text-sm text-ink-soft">Předplatné</p>
+          <p className="text-sm text-ink-soft">Měsíční přístup</p>
           {b.subscription ? (
             <>
               <p className="mt-1 text-lg font-semibold">{b.subscription.productName}</p>
               <p className="text-sm">
-                {b.subscription.cancelAtPeriodEnd ? "Zrušeno, platí do " : "Další platba "}
-                {new Date(b.subscription.currentPeriodEnd).toLocaleDateString("cs-CZ")}
+                Zaplaceno do {new Date(b.subscription.paidUntil ?? b.subscription.currentPeriodEnd).toLocaleDateString("cs-CZ")}, samo se neobnovuje
               </p>
               <p className="text-sm">
-                Využito v období: {b.subscription.unlocksUsed}
+                Využito tento měsíc: {b.subscription.unlocksUsed}
                 {b.subscription.unlocksPerPeriod != null ? ` z ${b.subscription.unlocksPerPeriod}` : ""} analýz
               </p>
-              {!b.subscription.cancelAtPeriodEnd && (
-                <button
-                  className="btn btn-danger mt-3 px-3 py-1.5 text-sm"
-                  disabled={busy != null}
-                  onClick={async () => {
-                    if (!window.confirm("Zrušit předplatné? Platí do konce zaplaceného období, další platby se nestrhnou.")) return;
-                    setBusy("cancel");
-                    try {
-                      await api("/api/billing/cancel", { body: {} });
-                      setMsg({ tone: "ok", text: "Předplatné je zrušené. Platí do konce zaplaceného období." });
-                      await load();
-                    } catch (e) {
-                      setMsg({ tone: "error", text: e instanceof ApiError ? e.message : "Zrušení se nezdařilo." });
-                    } finally {
-                      setBusy(null);
-                    }
-                  }}
-                >
-                  Zrušit předplatné
-                </button>
-              )}
             </>
           ) : (
-            <p className="mt-1 text-ink-soft">Nemáte aktivní předplatné.</p>
+            <p className="mt-1 text-ink-soft">Nemáte zaplacený měsíc.</p>
           )}
         </div>
       </section>
@@ -183,7 +122,7 @@ export function BillingPanel() {
               <h3 className="text-base">{p.name}</h3>
               <p className="type-wide mt-2 text-2xl font-bold">
                 {czk(p.priceHaler)}
-                {p.type === "SUBSCRIPTION" && <span className="text-sm font-normal text-muted"> / měsíc</span>}
+                {p.type === "SUBSCRIPTION" && <span className="text-sm font-normal text-muted"> na měsíc</span>}
               </p>
               <ul className="mt-3 flex-1 space-y-1 text-sm text-ink-soft">
                 {(p.features ?? []).map((f) => (
@@ -199,17 +138,11 @@ export function BillingPanel() {
                 </div>
               ) : (
                 <div className="mt-4 flex flex-col gap-2">
-                  {(b.payments.available || p.type === "SUBSCRIPTION" || !b.bank.available) && (
+                  {(b.payments.available || !b.bank.available) && (
                   <button
                     className="btn btn-primary"
-                    disabled={!b.payments.available || busy != null || (p.type === "SUBSCRIPTION" && b.subscription != null)}
+                    disabled={!b.payments.available || busy != null || otherTariff(p)}
                     onClick={async () => {
-                      if (p.type === "SUBSCRIPTION") {
-                        setRecConsent(false);
-                        setPendingSub(p.code);
-                        setTimeout(() => document.getElementById("souhlas-opakovana-platba")?.scrollIntoView({ behavior: "smooth" }), 50);
-                        return;
-                      }
                       setBusy(p.code);
                       setMsg(null);
                       try {
@@ -223,16 +156,16 @@ export function BillingPanel() {
                     {busy === p.code
                       ? "Přesměrovávám…"
                       : !b.payments.available
-                        ? "Platba kartou – již brzy"
-                        : p.type === "SUBSCRIPTION"
-                          ? "Předplatit kartou"
-                          : "Zaplatit kartou"}
+                        ? "Platba online – již brzy"
+                        : isExtension(p)
+                          ? "Prodloužit online"
+                          : "Zaplatit online"}
                   </button>
                   )}
-                  {p.type === "ONE_TIME" && b.bank.available && (
+                  {b.bank.available && (
                     <button
                       className={b.payments.available ? "btn btn-secondary" : "btn btn-primary"}
-                      disabled={busy != null}
+                      disabled={busy != null || otherTariff(p)}
                       onClick={async () => {
                         setBusy(p.code + ":bank");
                         setMsg(null);
@@ -244,53 +177,18 @@ export function BillingPanel() {
                         }
                       }}
                     >
-                      {busy === p.code + ":bank" ? "Zakládám…" : "Zaplatit QR kódem"}
+                      {busy === p.code + ":bank" ? "Zakládám…" : "Převodem na účet"}
                     </button>
                   )}
+                  {otherTariff(p) && <p className="text-xs text-ink-soft">Lze koupit po skončení současného tarifu.</p>}
                 </div>
               )}
             </div>
           ))}
         </div>
-        {pendingSub && (() => {
-          const p = b.products.find((x) => x.code === pendingSub);
-          if (!p) return null;
-          return (
-            <div className="mt-4 max-w-3xl space-y-3" id="souhlas-opakovana-platba">
-              <h3 className="text-lg">Objednávka předplatného – {p.name}</h3>
-              <RecurrenceConsentBox product={p} contactEmail={b.contactEmail} consent={recConsent} onConsent={setRecConsent} />
-              {!b.recurring && (
-                <Notice tone="info" title="Předplatné připravujeme">
-                  Opakované platby právě aktivujeme u platební brány, předplatné proto zatím nejde dokončit. Do té doby můžete koupit jednorázovou analýzu nebo balíček.
-                </Notice>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  className="btn btn-primary"
-                  disabled={!recConsent || !b.recurring || busy != null}
-                  onClick={async () => {
-                    setBusy(p.code);
-                    setMsg(null);
-                    try {
-                      await startPayment(p.code, null, { method: "CARD", recurrenceConsent: true });
-                    } catch (e) {
-                      setMsg({ tone: "error", text: e instanceof ApiError ? e.message : "Platbu se nepodařilo zahájit." });
-                      setBusy(null);
-                    }
-                  }}
-                >
-                  {busy === p.code ? "Přesměrovávám…" : "Zaplatit kartou a založit opakovanou platbu"}
-                </button>
-                <button className="btn btn-ghost" onClick={() => setPendingSub(null)}>
-                  Zpět
-                </button>
-              </div>
-            </div>
-          );
-        })()}
         <p className="mt-3 text-sm text-muted">
-          Jednorázovou analýzu můžete koupit i přímo u konkrétního projektu – po zaplacení se odemkne automaticky. Při platbě QR kódem (převodem) se kredit připíše po
-          přijetí platby na účet. Předplatné se hradí jen kartou (opakovaná platba). Odesláním objednávky se zavazujete k platbě podle{" "}
+          Jednorázovou analýzu můžete koupit i přímo u konkrétního projektu – po zaplacení se odemkne automaticky. Online zaplatíte kartou, QR kódem nebo přes svou banku. Při převodu na účet kredit nebo měsíc připíšeme po
+          přijetí platby. Měsíc se sám neobnovuje; když ho prodloužíte dřív, další se přičte na konec. Odesláním objednávky se zavazujete k platbě podle{" "}
           <Link className="link" href="/pravni/obchodni-podminky" target="_blank">
             obchodních podmínek
           </Link>

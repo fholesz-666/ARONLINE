@@ -79,7 +79,7 @@ export async function listMembers(workspaceId: string) {
     .where(eq(memberships.workspaceId, workspaceId));
 }
 
-/** Maximální počet členů podle aktivního předplatného (bez předplatného 1). */
+/** Maximální počet členů podle měsíčního přístupu (bez něj 1). */
 export async function memberLimit(workspaceId: string): Promise<number> {
   const sub = await activeSubscription(workspaceId);
   return sub?.product.maxMembers ?? 1;
@@ -97,7 +97,7 @@ export async function inviteMember(workspaceId: string, invitedById: string, ema
     .where(and(eq(invitations.workspaceId, workspaceId), isNull(invitations.acceptedAt), gt(invitations.expiresAt, new Date())));
   const limit = await memberLimit(workspaceId);
   if (n + (pending[0]?.n ?? 0) >= limit) {
-    throw conflict(`Váš tarif umožňuje nejvýše ${limit} členů. Pro více členů použijte firemní předplatné.`);
+    throw conflict(`Váš tarif umožňuje nejvýše ${limit} členů. Pro více členů si kupte Firemní měsíc.`);
   }
   const token = randomToken();
   await db.insert(invitations).values({

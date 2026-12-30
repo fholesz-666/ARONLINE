@@ -119,7 +119,7 @@ export const mails = {
   paymentReceived: (to: string, orderNumber: string, productName: string, amount: string, invoiceNumber?: string, nextStep?: string, withdrawal?: string): Mail => ({
     to,
     subject: `Platba přijata – objednávka ${orderNumber}`,
-    text: `Dobrý den,\n\nděkujeme, platba za „${productName}“ (${amount}) byla přijata.${invoiceNumber ? `\nV příloze posíláme doklad č. ${invoiceNumber}.` : ""}\n${nextStep ?? "Přehled objednávek a dokladů najdete v aplikaci v sekci Předplatné a kredity."}${withdrawal ? `\n\n${withdrawal}` : ""}${footer()}`,
+    text: `Dobrý den,\n\nděkujeme, platba za „${productName}“ (${amount}) byla přijata.${invoiceNumber ? `\nV příloze posíláme doklad č. ${invoiceNumber}.` : ""}\n${nextStep ?? "Přehled objednávek a dokladů najdete v aplikaci v sekci Nákup a kredity."}${withdrawal ? `\n\n${withdrawal}` : ""}${footer()}`,
   }),
   bankTransferInstructions: (
     to: string,
@@ -128,11 +128,6 @@ export const mails = {
     to,
     subject: `Platební údaje – objednávka ${p.orderNumber}`,
     text: `Dobrý den,\n\nděkujeme za objednávku „${p.productName}“. Prosíme o úhradu bankovním převodem:\n\nČástka: ${p.amount}\nČíslo účtu: ${p.account}\nIBAN: ${p.iban}\nVariabilní symbol: ${p.vs}\nSplatnost: ${p.due}\n\nQR kód pro platbu a stav objednávky: ${p.link}\n\nPo připsání platby odemkneme dokumentaci a pošleme doklad.${footer()}`,
-  }),
-  subscriptionCreated: (to: string, productName: string, terms: { label: string; value: string }[]): Mail => ({
-    to,
-    subject: `Opakovaná platba založena – ${productName}`,
-    text: `Dobrý den,\n\npotvrzujeme, že byla založena opakovaná platba pro předplatné „${productName}“ s těmito parametry:\n\n${terms.map((t) => `${t.label}: ${t.value}`).join("\n")}\n\nS údaji o platební kartě nakládá Comgate a.s. podle standardu PCI DSS. Provozovatel ARONLINE k nim nemá přístup.\nPodmínky opakovaných plateb: ${site()}/pravni/obchodni-podminky#opakovane-platby${footer()}`,
   }),
   vvProtocolCreated: (to: string, objectName: string, link: string): Mail => ({
     to,
@@ -145,18 +140,9 @@ export const mails = {
     subject: `Potvrzení o přijetí odstoupení od smlouvy – ${p.order}`,
     text: `Dobrý den,\n\npotvrzujeme, že jsme přijali vaše odstoupení od smlouvy.\n\nObsah podání:\nOznamuji, že odstupuji od smlouvy uzavřené na webu ${site()}.\nJméno: ${p.name}\nObjednávka: ${p.order}\nE-mail pro potvrzení: ${to}\nOdesláno: ${p.at}\n\nPodání posoudíme a ozveme se vám. Je-li odstoupení možné, vrátíme platbu do 14 dnů stejným způsobem, jakým byla zaplacena.\nPokud jste odstoupení neposlali vy, napište nám prosím na ${getConfig().OPERATOR_EMAIL}.${footer()}`,
   }),
-  subscriptionRenewalFailed: (to: string, productName: string, amount: string, until: string, final: boolean): Mail => ({
+  accessEnding: (to: string, productName: string, until: string, price: string | null): Mail => ({
     to,
-    subject: `Platbu předplatného se nepodařilo strhnout – ${productName}`,
-    text: `Dobrý den,\n\nopakovanou platbu ${amount} za předplatné „${productName}“ se nepodařilo strhnout z uložené karty.${
-      final
-        ? `\nPo opakovaných pokusech předplatné končí ${until}. Pokud chcete pokračovat, objednejte ho prosím znovu v aplikaci v sekci Předplatné a kredity.`
-        : `\nPlatbu zkusíme strhnout znovu během následujících dnů. Zkontrolujte prosím, že je karta platná a má dostatečný limit.`
-    }${footer()}`,
-  }),
-  subscriptionCanceled: (to: string, productName: string, until: string): Mail => ({
-    to,
-    subject: `Předplatné zrušeno – ${productName}`,
-    text: `Dobrý den,\n\npotvrzujeme zrušení opakované platby pro předplatné „${productName}“. Další platby se již nestrhnou.\nPředplatné můžete využívat do ${until}.${footer()}`,
+    subject: `${productName} končí ${until} – ARONLINE`,
+    text: `Dobrý den,\n\nváš měsíční přístup „${productName}“ platí do ${until}. Sám se neobnovuje, nic vám nestrhneme.\n\nChcete-li pokračovat, prodlužte si ho o další měsíc${price ? ` za ${price}` : ""}:\n${site()}/app/predplatne\n\nNový měsíc se přičte až za ten současný, takže prodloužením předem o nic nepřijdete. Analýzy, které jste už odemkli, vám zůstanou i bez prodloužení.${footer()}`,
   }),
 };

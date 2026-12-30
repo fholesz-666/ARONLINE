@@ -17,7 +17,7 @@ const FAQ: [string, string][] = [
   ],
   [
     "Kolik analýza rizika stojí?",
-    "Výpočet i náhled výsledku jsou zdarma. Za stažení dokumentace zaplatíte 149 Kč za jednu analýzu (i bez registrace), balíček 20 analýz stojí 1 490 Kč, firmy mohou využít měsíční předplatné.",
+    "Výpočet i náhled výsledku jsou zdarma. Za stažení dokumentace zaplatíte 149 Kč za jednu analýzu (i bez registrace), balíček 20 analýz stojí 990 Kč a kdo jich dělá hodně, může si zaplatit měsíční přístup bez závazku.",
   ],
   [
     "Jak dlouho výpočet trvá?",

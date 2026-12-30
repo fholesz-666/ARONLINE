@@ -90,7 +90,7 @@ export function WithdrawalForm({ order: initialOrder }: { order: string }) {
         value={order}
         onChange={setOrder}
         error={errors.order}
-        help="Začíná AR… a najdete ho v e-mailu o platbě nebo v aplikaci v sekci Předplatné a kredity."
+        help="Začíná AR… a najdete ho v e-mailu o platbě nebo v aplikaci v sekci Nákup a kredity."
       />
       <TextInput label="E-mail pro potvrzení" type="email" autoComplete="email" value={email} onChange={setEmail} error={errors.email} />
       <button className="btn btn-primary">Odstoupit od smlouvy</button>

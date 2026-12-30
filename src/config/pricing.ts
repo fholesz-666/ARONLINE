@@ -4,7 +4,7 @@
  * v administraci (/admin) bez zásahu do výpočetního jádra. Objednávka si cenu ukládá
  * jako snapshot, takže změna ceníku neovlivní již vytvořené objednávky.
  *
- * Limity předplatného (unlocksPerPeriod, maxMembers) jsou NÁVRH k obchodnímu rozhodnutí.
+ * Limity měsíčního přístupu – typ SUBSCRIPTION (unlocksPerPeriod, maxMembers) jsou NÁVRH k obchodnímu rozhodnutí.
  */
 export interface ProductDefinition {
   code: string;
@@ -40,34 +40,34 @@ export const DEFAULT_PRODUCTS: ProductDefinition[] = [
     name: "Balíček 20 analýz",
     description: "20 kreditů pro odemčení analýz. Kredity nemají omezenou platnost.",
     type: "ONE_TIME",
-    priceCzk: 1490,
+    priceCzk: 990,
     credits: 20,
     maxMembers: 1,
-    features: ["20 analýz", "Cena 74,50 Kč za analýzu", "Kredity bez časového omezení"],
+    features: ["20 analýz", "Cena 49,50 Kč za analýzu", "Kredity bez časového omezení"],
     sortOrder: 20,
   },
   {
     code: "SUB_PRO",
-    name: "Profesionální předplatné",
-    description: "Měsíční předplatné pro jednoho projektanta.",
+    name: "Profesionální měsíc",
+    description: "Přístup na 1 měsíc pro jednoho projektanta. Sám se neobnovuje.",
     type: "SUBSCRIPTION",
     priceCzk: 499,
     periodMonths: 1,
     unlocksPerPeriod: 30,
     maxMembers: 1,
-    features: ["Až 30 analýz měsíčně", "1 uživatel", "Šablony vedení a zón", "Automatické měsíční obnovení, zrušení kdykoli"],
+    features: ["Až 30 analýz za měsíc", "1 uživatel", "Šablony vedení a zón", "Bez závazku a automatického strhávání"],
     sortOrder: 30,
   },
   {
     code: "SUB_COMPANY",
-    name: "Firemní předplatné",
-    description: "Měsíční předplatné pro firmu – sdílené projekty, šablony a profily zpracovatelů.",
+    name: "Firemní měsíc",
+    description: "Přístup na 1 měsíc pro firmu – sdílené projekty, šablony a profily zpracovatelů. Sám se neobnovuje.",
     type: "SUBSCRIPTION",
     priceCzk: 1990,
     periodMonths: 1,
     unlocksPerPeriod: 150,
     maxMembers: 5,
-    features: ["Až 150 analýz měsíčně", "Až 5 uživatelů", "Sdílené projekty a šablony", "Více profilů zpracovatele"],
+    features: ["Až 150 analýz za měsíc", "Až 5 uživatelů", "Sdílené projekty a šablony", "Bez závazku a automatického strhávání"],
     sortOrder: 40,
   },
   {

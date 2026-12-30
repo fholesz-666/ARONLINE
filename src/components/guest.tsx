@@ -16,7 +16,7 @@ export function GuestStart({ compact = false }: { compact?: boolean }) {
     <div className={compact ? "space-y-3" : "panel space-y-3 p-6"}>
       {!compact && <h2 className="text-lg">Jen jedna analýza? Bez registrace</h2>}
       <p className="text-sm text-ink-soft">
-        Pokračujte jako host, vyplňte analýzu a zaplaťte jen ji ({"149 Kč"}). Balíčky a předplatné vyžadují registraci. Účet si můžete
+        Pokračujte jako host, vyplňte analýzu a zaplaťte jen ji ({"149 Kč"}). Balíčky a měsíční přístup vyžadují registraci. Účet si můžete
         dokončit kdykoli později – rozpracovaná analýza zůstane zachována.
       </p>
       {error && <Notice tone="error">{error}</Notice>}
@@ -107,7 +107,7 @@ export function UpgradeGuestForm() {
     >
       <h2 className="text-xl">Dokončit registraci</h2>
       <p className="text-sm text-ink-soft">
-        Získáte přístup z jakéhokoli zařízení, uložený profil zpracovatele, balíčky analýz a předplatné. Vaše analýzy i zaplacené
+        Získáte přístup z jakéhokoli zařízení, uložený profil zpracovatele, balíčky analýz a měsíční přístup. Vaše analýzy i zaplacené
         dokumenty zůstanou zachovány.
       </p>
       {error && <Notice tone="error">{error}</Notice>}

@@ -1,0 +1,5 @@
+ALTER TABLE "subscriptions" ADD COLUMN "reminder_sent_at" timestamp with time zone;--> statement-breakpoint
+-- Ceník 30. 12. 2026: balíček za 990 Kč, předplatné nahrazeno měsíčním přístupem bez automatického obnovení
+UPDATE "products" SET "price_haler" = 99000, "features" = '["20 analýz","Cena 49,50 Kč za analýzu","Kredity bez časového omezení"]'::jsonb WHERE "code" = 'PACK20';--> statement-breakpoint
+UPDATE "products" SET "name" = 'Profesionální měsíc', "description" = 'Přístup na 1 měsíc pro jednoho projektanta. Sám se neobnovuje.', "features" = '["Až 30 analýz za měsíc","1 uživatel","Šablony vedení a zón","Bez závazku a automatického strhávání"]'::jsonb WHERE "code" = 'SUB_PRO';--> statement-breakpoint
+UPDATE "products" SET "name" = 'Firemní měsíc', "description" = 'Přístup na 1 měsíc pro firmu – sdílené projekty, šablony a profily zpracovatelů. Sám se neobnovuje.', "features" = '["Až 150 analýz za měsíc","Až 5 uživatelů","Sdílené projekty a šablony","Bez závazku a automatického strhávání"]'::jsonb WHERE "code" = 'SUB_COMPANY';

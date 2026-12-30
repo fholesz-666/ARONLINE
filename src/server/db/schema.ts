@@ -410,10 +410,12 @@ export const subscriptions = pgTable(
     currentPeriodEnd: ts("current_period_end"),
     cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
     canceledAt: ts("canceled_at"),
-    /** Obnova (opakovaná platba strhávaná aplikací): konec období, ke kterému se vztahují pokusy. */
+    /** Sloupce renewal* a cancel* se od 30. 12. 2026 nepoužívají (zrušené automatické obnovování). */
     renewalPeriodEnd: ts("renewal_period_end"),
     renewalAttempts: integer("renewal_attempts").notNull().default(0),
     lastRenewalAttemptAt: ts("last_renewal_attempt_at"),
+    /** Kdy odešlo upozornění na konec zaplaceného období */
+    reminderSentAt: ts("reminder_sent_at"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -457,7 +459,7 @@ export const vvProtocols = pgTable(
 /* Doklady (faktury)                                                  */
 /* ------------------------------------------------------------------ */
 
-/** Doklad o zaplacení – vystavuje se automaticky ke každé přijaté platbě (i k obnově předplatného). */
+/** Doklad o zaplacení – vystavuje se automaticky ke každé přijaté platbě (i k měsíčnímu přístupu). */
 export const invoices = pgTable(
   "invoices",
   {
